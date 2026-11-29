@@ -32,11 +32,12 @@ deployment of the OSS AWS Durable host.
   worker role needs no access to the coordinator's semantic stores, Work queue,
   callback functions, or resume-token secret. Do not copy that resume secret.
 
-- Before deploying the mapping, have the coordinator account configure a request queue
-  encryption mode compatible with cross-account Lambda invocation: use SSE-SQS or a
-  customer-managed KMS key configured for cross-account access. The AWS-managed KMS
-  key for Amazon SQS (`alias/aws/sqs`) cannot grant cross-account Lambda access and is
-  incompatible with this proof.
+- Before deploying the mapping, have the coordinator account configure both the
+  request and response queues with an encryption mode compatible with cross-account
+  Lambda access: use SSE-SQS or a customer-managed KMS key configured for
+  cross-account access. The AWS-managed KMS key for Amazon SQS (`alias/aws/sqs`)
+  cannot be modified to grant cross-account access for either request consumption or
+  reply publication and is incompatible with this proof.
 - Before deploying the mapping, have the coordinator account add resource policies
   to both queues for the exact `WorkerRoleArn`. Grant `sqs:ReceiveMessage`,
   `sqs:DeleteMessage`, and `sqs:GetQueueAttributes` on the request queue and
