@@ -32,13 +32,22 @@ deployment of the OSS AWS Durable host.
   worker role needs no access to the coordinator's semantic stores, Work queue,
   callback functions, or resume-token secret. Do not copy that resume secret.
 
+- Before deploying the mapping, have the coordinator account configure a request queue
+  encryption mode compatible with cross-account Lambda invocation: use SSE-SQS or a
+  customer-managed KMS key configured for cross-account access. The AWS-managed KMS
+  key for Amazon SQS (`alias/aws/sqs`) cannot grant cross-account Lambda access and is
+  incompatible with this proof.
 - Before deploying the mapping, have the coordinator account add resource policies
   to both queues for the exact `WorkerRoleArn`. Grant `sqs:ReceiveMessage`,
   `sqs:DeleteMessage`, and `sqs:GetQueueAttributes` on the request queue and
-  `sqs:SendMessage` on the response queue. Cross-account access requires these
-  grants as well as the corresponding worker-role IAM permissions. The
-  standalone template takes existing queues and leaves their policies to the
-  queue owner. [Amazon SQS cross-account permissions](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/troubleshooting-access-denied.html#sqs-access-denied-queue-policy).
+  `sqs:SendMessage` on the response queue. If either queue uses a coordinator-owned
+  customer-managed KMS key, the key owner must also authorise the matching KMS key
+  policy grants for `WorkerRoleArn`: `kms:Decrypt` for the request consumer, and both
+  `kms:Decrypt` and `kms:GenerateDataKey` for the response producer. Cross-account
+  access requires these queue and KMS key policy grants as well as the corresponding
+  worker-role IAM permissions. The standalone template takes existing queues and
+  leaves their queue and KMS policies to the queue and key owners.
+  [Amazon SQS cross-account permissions](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/troubleshooting-access-denied.html#sqs-access-denied-queue-policy).
 
 ## Run and record
 
