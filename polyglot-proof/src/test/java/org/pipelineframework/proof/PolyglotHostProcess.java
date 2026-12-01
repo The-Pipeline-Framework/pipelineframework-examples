@@ -133,18 +133,26 @@ public final class PolyglotHostProcess implements AutoCloseable {
     public static boolean isPhpAvailable() {
         Process proc = null;
         try {
-            proc = new ProcessBuilder("php", "-r", "echo (PHP_VERSION_ID >= 80200 && PHP_INT_SIZE === 8) ? 'OK' : 'NO';")
+            proc = new ProcessBuilder("php", "-r", "exit((PHP_VERSION_ID >= 80200 && PHP_INT_SIZE === 8) ? 0 : 1);")
                 .redirectErrorStream(true)
                 .start();
+            Process started = proc;
+            var outputFuture = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+                try {
+                    return new String(started.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+                } catch (IOException ignored) {
+                    return "";
+                }
+            });
             boolean finished = proc.waitFor(5, TimeUnit.SECONDS);
             if (!finished) {
                 proc.destroyForcibly();
                 proc.waitFor(2, TimeUnit.SECONDS);
                 return false;
             }
-            String out = new String(proc.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
-            return proc.exitValue() == 0 && "OK".equals(out);
-        } catch (IOException | InterruptedException e) {
+            outputFuture.get(2, TimeUnit.SECONDS);
+            return proc.exitValue() == 0;
+        } catch (IOException | InterruptedException | java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
             if (e instanceof InterruptedException) Thread.currentThread().interrupt();
             return false;
         } finally {
