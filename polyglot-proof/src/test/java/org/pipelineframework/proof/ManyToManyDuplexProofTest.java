@@ -54,21 +54,29 @@ class ManyToManyDuplexProofTest {
         """;
 
     @Test
-    void compilerProducesByteIdenticalManyToManyContractForTypeScriptAndPython(@TempDir Path temp) throws Exception {
+    void compilerProducesByteIdenticalManyToManyContractForTypeScriptPythonAndPhp(@TempDir Path temp) throws Exception {
         Path yaml = resourcePath("invoice-many-to-many-pipeline.yaml", temp);
         Path tsOut = temp.resolve("ts");
         Path pyOut = temp.resolve("py");
+        Path phpOut = temp.resolve("php");
 
         var tsRes = PolyglotCompiler.compile(PolyglotCompiler.Target.TYPESCRIPT, yaml, tsOut);
         var pyRes = PolyglotCompiler.compile(PolyglotCompiler.Target.PYTHON, yaml, pyOut);
+        var phpRes = PolyglotCompiler.compile(PolyglotCompiler.Target.PHP, yaml, phpOut);
 
         assertEquals(tsRes.contractVersion(), pyRes.contractVersion());
+        assertEquals(tsRes.contractVersion(), phpRes.contractVersion());
         assertEquals(tsRes.catalogFingerprint(), pyRes.catalogFingerprint());
+        assertEquals(tsRes.catalogFingerprint(), phpRes.catalogFingerprint());
         assertEquals(
             Files.readString(tsOut.resolve(PolyglotCompiler.CONTRACT_RELATIVE_PATH)),
             Files.readString(pyOut.resolve(PolyglotCompiler.CONTRACT_RELATIVE_PATH)));
+        assertEquals(
+            Files.readString(tsOut.resolve(PolyglotCompiler.CONTRACT_RELATIVE_PATH)),
+            Files.readString(phpOut.resolve(PolyglotCompiler.CONTRACT_RELATIVE_PATH)));
         assertTrue(Files.readString(tsOut.resolve("host.ts")).contains("/tpf/functions/enrich-stream/duplex"));
         assertTrue(Files.readString(pyOut.resolve("host.py")).contains("/tpf/functions/enrich-stream/duplex"));
+        assertTrue(Files.readString(phpOut.resolve("host.php")).contains("/tpf/functions/enrich-stream/duplex"));
     }
 
     @Test
@@ -112,6 +120,20 @@ class ManyToManyDuplexProofTest {
         assertEquals(1, retrySummary.path("lineCount").asInt());
         assertEquals("202", retrySummary.path("maxLineSeq").asText());
         assertEquals(0, new java.math.BigDecimal("9").compareTo(retrySummary.path("grandTotal").decimalValue()));
+
+        if (PolyglotHostProcess.isPhpAvailable() || "true".equalsIgnoreCase(System.getenv("CI"))) {
+            PolyglotHostProcess.requirePhp();
+            DuplexProofResult phpRes = runDuplexProof(PolyglotCompiler.Target.PHP, yaml, temp.resolve("php"));
+            assertEquals(nodeRes.okCanonicalJson(), phpRes.okCanonicalJson(),
+                "PHP must produce byte-identical DuplexSettlementSummary JSON to Node and Python");
+            assertEquals(ExecutionStatus.FAILED, phpRes.rejected().status());
+            assertEquals(0, phpRes.rejected().attempt());
+            assertEquals(2, phpRes.rejected().failedStepIndex());
+            assertEquals("cmd-enrich-stream", phpRes.rejected().failedCommandId().orElseThrow());
+            assertEquals(ExecutionStatus.WAIT_RETRY, phpRes.retryBefore().status());
+            assertEquals(ExecutionStatus.SUCCEEDED, phpRes.retryAfter().status());
+            assertEquals(nodeRes.retryCanonicalJson(), phpRes.retryCanonicalJson());
+        }
     }
 
     private static DuplexProofResult runDuplexProof(PolyglotCompiler.Target target, Path yaml, Path workDir)
@@ -232,6 +254,110 @@ class ManyToManyDuplexProofTest {
                 """);
             return PolyglotHostProcess.start(
                 java.util.List.of("node", app.toString()), genDir, Map.of("TPF_SECRET", SHARED_SECRET),
+                Duration.ofSeconds(10));
+        }
+
+        if (target == PolyglotCompiler.Target.PHP) {
+            Path app = genDir.resolve("app.php");
+            Files.writeString(app, """
+                <?php
+                declare(strict_types=1);
+                require_once __DIR__ . '/host.php';
+                use Tpf\\InvoiceDuplexProof\\DuplexBatch;
+                use Tpf\\InvoiceDuplexProof\\DuplexSettlementSummary;
+                use Tpf\\InvoiceDuplexProof\\EnrichedEntry;
+                use Tpf\\InvoiceDuplexProof\\FunctionContext;
+                use Tpf\\InvoiceDuplexProof\\FunctionHandlers;
+                use Tpf\\InvoiceDuplexProof\\Host;
+                use Tpf\\InvoiceDuplexProof\\PricedEntry;
+                use Tpf\\InvoiceDuplexProof\\TpfBusinessRejectionException;
+                use Tpf\\InvoiceDuplexProof\\TpfTransientException;
+                use Tpf\\InvoiceDuplexProof\\ValidatedDuplexBatch;
+
+                function addDecimals(string $a, string $b): string {
+                    $parse = static function (string $s): array {
+                        $neg = str_starts_with($s, '-');
+                        $body = $neg ? substr($s, 1) : $s;
+                        $dot = strpos($body, '.');
+                        $intPart = $dot === false ? $body : substr($body, 0, $dot);
+                        $fracPart = $dot === false ? '' : substr($body, $dot + 1);
+                        return [$neg, $intPart, $fracPart];
+                    };
+                    [$an, $ai, $af] = $parse($a);
+                    [$bn, $bi, $bf] = $parse($b);
+                    $scale = max(strlen($af), strlen($bf));
+                    $av = (int) ($ai . str_pad($af, $scale, '0'));
+                    $bv = (int) ($bi . str_pad($bf, $scale, '0'));
+                    $sum = ($an ? -$av : $av) + ($bn ? -$bv : $bv);
+                    $neg = $sum < 0;
+                    $digits = (string) ($neg ? -$sum : $sum);
+                    if ($scale === 0) return ($neg ? '-' : '') . $digits;
+                    if (strlen($digits) <= $scale) $digits = str_repeat('0', $scale - strlen($digits) + 1) . $digits;
+                    $intPart = substr($digits, 0, strlen($digits) - $scale);
+                    $fracPart = rtrim(substr($digits, strlen($digits) - $scale), '0');
+                    return ($neg ? '-' : '') . ($fracPart !== '' ? "{$intPart}.{$fracPart}" : $intPart);
+                }
+
+                $handlers = new class implements FunctionHandlers {
+                    private int $transientOnce = 0;
+                    public function validateBatch(DuplexBatch $input, FunctionContext $ctx): ValidatedDuplexBatch {
+                        return new ValidatedDuplexBatch(batchSeq: $input->batchSeq + 1, lines: $input->lines);
+                    }
+                    public function splitEntries(ValidatedDuplexBatch $input, FunctionContext $ctx): iterable {
+                        foreach ($input->lines as $line) {
+                            yield new PricedEntry(
+                                amount: $line->amount,
+                                batchSeq: $input->batchSeq,
+                                lineSeq: $line->lineSeq,
+                                mode: $line->mode,
+                                sku: $line->sku,
+                            );
+                        }
+                    }
+                    public function enrichStream(iterable $inputs, FunctionContext $ctx): iterable {
+                        foreach ($inputs as $item) {
+                            if ($item->mode === 'REJECT') {
+                                throw new TpfBusinessRejectionException('BAD_DUPLEX_LINE', 'rejected inside MANY_TO_MANY');
+                            }
+                            if ($item->mode === 'TRANSIENT_ONCE' && $this->transientOnce === 0) {
+                                $this->transientOnce++;
+                                throw new TpfTransientException('DUPLEX_BUSY', 'retry MANY_TO_MANY');
+                            }
+                            yield new EnrichedEntry(
+                                batchSeq: $item->batchSeq,
+                                lineSeq: $item->lineSeq + 1,
+                                settledAmount: addDecimals($item->amount, '1.50'),
+                                sku: $item->sku,
+                            );
+                        }
+                    }
+                    public function summarizeLedger(iterable $inputs, FunctionContext $ctx): DuplexSettlementSummary {
+                        $batchSeq = 0;
+                        $lineCount = 0;
+                        $maxLineSeq = 0;
+                        $grandTotal = '0';
+                        foreach ($inputs as $item) {
+                            $batchSeq = $item->batchSeq;
+                            $lineCount++;
+                            if ($item->lineSeq > $maxLineSeq) $maxLineSeq = $item->lineSeq;
+                            $grandTotal = addDecimals($grandTotal, $item->settledAmount);
+                        }
+                        return new DuplexSettlementSummary(
+                            batchSeq: $batchSeq,
+                            grandTotal: $grandTotal,
+                            lineCount: $lineCount,
+                            maxLineSeq: $maxLineSeq,
+                        );
+                    }
+                };
+
+                $running = Host::start($handlers, sharedSecret: (string) getenv('TPF_SECRET'));
+                echo 'READY ' . $running->baseUrl() . "\\n";
+                fflush(STDOUT);
+                $running->serve();
+                """);
+            return PolyglotHostProcess.start(
+                java.util.List.of("php", app.toString()), genDir, Map.of("TPF_SECRET", SHARED_SECRET),
                 Duration.ofSeconds(10));
         }
 

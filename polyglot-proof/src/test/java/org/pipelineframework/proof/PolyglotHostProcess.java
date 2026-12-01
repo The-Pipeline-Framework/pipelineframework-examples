@@ -130,6 +130,35 @@ public final class PolyglotHostProcess implements AutoCloseable {
         }
     }
 
+    public static boolean isPhpAvailable() {
+        Process proc = null;
+        try {
+            proc = new ProcessBuilder("php", "-r", "echo (PHP_VERSION_ID >= 80200 && PHP_INT_SIZE === 8) ? 'OK' : 'NO';")
+                .redirectErrorStream(true)
+                .start();
+            boolean finished = proc.waitFor(5, TimeUnit.SECONDS);
+            if (!finished) {
+                proc.destroyForcibly();
+                proc.waitFor(2, TimeUnit.SECONDS);
+                return false;
+            }
+            String out = new String(proc.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
+            return proc.exitValue() == 0 && "OK".equals(out);
+        } catch (IOException | InterruptedException e) {
+            if (e instanceof InterruptedException) Thread.currentThread().interrupt();
+            return false;
+        } finally {
+            if (proc != null && proc.isAlive()) proc.destroyForcibly();
+        }
+    }
+
+    public static void requirePhp() {
+        boolean isCi = "true".equalsIgnoreCase(System.getenv("CI"));
+        boolean ok = isPhpAvailable();
+        String msg = "64-bit PHP >= 8.2 required on PATH";
+        if (isCi) assertTrue(ok, msg); else Assumptions.assumeTrue(ok, msg);
+    }
+
     private static String awaitReadyLine(Process proc, StringBuilder outputLog, Duration timeout) throws Exception {
         var readyFuture = new java.util.concurrent.CompletableFuture<String>();
         Thread drainer = new Thread(() -> {

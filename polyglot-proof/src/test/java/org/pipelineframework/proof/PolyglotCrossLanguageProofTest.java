@@ -81,26 +81,35 @@ class PolyglotCrossLanguageProofTest {
         """;
 
     @Test
-    void compilerProducesByteIdenticalClassFreeContractsForTypeScriptAndPython(@TempDir Path temp) throws Exception {
+    void compilerProducesByteIdenticalClassFreeContractsForTypeScriptPythonAndPhp(@TempDir Path temp) throws Exception {
         Path yaml = resourcePath("invoice-streaming-pipeline.yaml", temp);
         Path tsOut = temp.resolve("ts");
         Path pyOut = temp.resolve("py");
+        Path phpOut = temp.resolve("php");
 
         var tsRes = PolyglotCompiler.compile(PolyglotCompiler.Target.TYPESCRIPT, yaml, tsOut);
         var pyRes = PolyglotCompiler.compile(PolyglotCompiler.Target.PYTHON, yaml, pyOut);
+        var phpRes = PolyglotCompiler.compile(PolyglotCompiler.Target.PHP, yaml, phpOut);
 
         assertEquals(tsRes.pipelineId(), pyRes.pipelineId());
+        assertEquals(tsRes.pipelineId(), phpRes.pipelineId());
         assertEquals(tsRes.contractVersion(), pyRes.contractVersion());
+        assertEquals(tsRes.contractVersion(), phpRes.contractVersion());
         assertEquals(tsRes.catalogFingerprint(), pyRes.catalogFingerprint());
+        assertEquals(tsRes.catalogFingerprint(), phpRes.catalogFingerprint());
 
         String tsContract = Files.readString(tsOut.resolve(PolyglotCompiler.CONTRACT_RELATIVE_PATH));
         String pyContract = Files.readString(pyOut.resolve(PolyglotCompiler.CONTRACT_RELATIVE_PATH));
+        String phpContract = Files.readString(phpOut.resolve(PolyglotCompiler.CONTRACT_RELATIVE_PATH));
         assertEquals(tsContract, pyContract, "Canonical v3 contract must be byte-identical across targets");
+        assertEquals(tsContract, phpContract, "Canonical v3 contract must be byte-identical for PHP");
         assertFalse(tsContract.contains("\"runtimeClass\""), "Class-free contract must not emit Java runtimeClass");
         assertTrue(Files.isRegularFile(tsOut.resolve("types.ts")));
         assertTrue(Files.isRegularFile(tsOut.resolve("host.ts")));
         assertTrue(Files.isRegularFile(pyOut.resolve("types.py")));
         assertTrue(Files.isRegularFile(pyOut.resolve("host.py")));
+        assertTrue(Files.isRegularFile(phpOut.resolve("types.php")));
+        assertTrue(Files.isRegularFile(phpOut.resolve("host.php")));
     }
 
     @Test
@@ -145,6 +154,23 @@ class PolyglotCrossLanguageProofTest {
         assertEquals(ExecutionStatus.SUCCEEDED, pyResult.retryAfterSweep().status());
         assertEquals(nodeResult.retryCanonicalJson(), pyResult.retryCanonicalJson());
         assertTrue(nodeResult.dispatchIntents() > 0 && pyResult.dispatchIntents() > 0);
+
+        if (PolyglotHostProcess.isPhpAvailable() || "true".equalsIgnoreCase(System.getenv("CI"))) {
+            PolyglotHostProcess.requirePhp();
+            StreamingProofResult phpResult = runStreamingProof(PolyglotCompiler.Target.PHP, yaml, temp.resolve("php"));
+            assertEquals(nodeResult.okCanonicalJson(), phpResult.okCanonicalJson(),
+                "PHP must produce byte-identical canonical SettlementSummary JSON to Node and Python");
+            assertEquals(ExecutionStatus.FAILED, phpResult.rejected().status());
+            assertEquals(0, phpResult.rejected().attempt(), "BUSINESS_REJECTION must not retry on PHP");
+            assertEquals(0, phpResult.rejected().failedStepIndex());
+            assertEquals("cmd-validate-invoice", phpResult.rejected().failedCommandId().orElseThrow());
+            assertTrue(errorDetail(phpResult.rejected()).contains("INVALID_INVOICE"));
+            assertEquals(1, phpResult.deadLetters());
+            assertEquals(ExecutionStatus.WAIT_RETRY, phpResult.retryBeforeSweep().status());
+            assertEquals(ExecutionStatus.SUCCEEDED, phpResult.retryAfterSweep().status());
+            assertEquals(nodeResult.retryCanonicalJson(), phpResult.retryCanonicalJson());
+            assertTrue(phpResult.dispatchIntents() > 0);
+        }
     }
 
     @Test
@@ -160,6 +186,13 @@ class PolyglotCrossLanguageProofTest {
 
         assertEquals(nodeRecovered, pyRecovered,
             "Recovered QUEUED admission output must be byte-identical across Node and Python");
+        if (PolyglotHostProcess.isPhpAvailable() || "true".equalsIgnoreCase(System.getenv("CI"))) {
+            PolyglotHostProcess.requirePhp();
+            String phpRecovered = runQueuedAdmissionRestartProof(
+                PolyglotCompiler.Target.PHP, yaml, temp.resolve("php-queued"));
+            assertEquals(nodeRecovered, phpRecovered,
+                "Recovered QUEUED admission output must be byte-identical for PHP");
+        }
         JsonNode summary = PolyglotProofHarness.JSON.readTree(nodeRecovered);
         assertEquals("9007199254740994", summary.path("batchSeq").asText());
         assertEquals(2, summary.path("lineCount").asInt());
@@ -210,6 +243,23 @@ class PolyglotCrossLanguageProofTest {
         assertEquals(1, pyRes.prepareCalls());
         assertEquals(1, nodeRes.finalizeCalls());
         assertEquals(1, pyRes.finalizeCalls());
+
+        if (PolyglotHostProcess.isPhpAvailable() || "true".equalsIgnoreCase(System.getenv("CI"))) {
+            PolyglotHostProcess.requirePhp();
+            ConnectorProofResult phpRes = runConnectorAndAwaitProof(
+                PolyglotCompiler.Target.PHP, yaml, temp.resolve("php-conn"));
+            assertEquals(nodeRes.finalCanonicalJson(), phpRes.finalCanonicalJson(),
+                "PHP connector + Await pipeline must produce byte-identical canonical JSON");
+            assertTrue(phpRes.fxQuerySawSecret(), "PHP fx.quote connector must receive fx-api-key");
+            assertTrue(phpRes.ledgerCommandSawSecret(), "PHP ledger.post connector must receive ledger-api-key");
+            assertFalse(phpRes.functionSawSecret(), "PHP pure function must never see connector secrets");
+            assertEquals(nodeRes.reconciledReceiptJson(), phpRes.reconciledReceiptJson());
+            assertEquals(2, phpRes.fxQueryCalls());
+            assertEquals(3, phpRes.ledgerDispatchCalls());
+            assertEquals(1, phpRes.ledgerReconcileCalls());
+            assertEquals(1, phpRes.prepareCalls());
+            assertEquals(1, phpRes.finalizeCalls());
+        }
     }
 
     static StreamingProofResult runStreamingProof(PolyglotCompiler.Target target, Path yaml, Path workDir)
@@ -509,7 +559,7 @@ class PolyglotCrossLanguageProofTest {
                 """);
             return PolyglotHostProcess.start(
                 List.of("node", app.toString()), genDir, env, Duration.ofSeconds(10));
-        } else {
+        } else if (target == PolyglotCompiler.Target.PYTHON) {
             Path appDir = genDir.getParent();
             String pkg = genDir.getFileName().toString();
             Path app = appDir.resolve("app.py");
@@ -581,6 +631,111 @@ class PolyglotCrossLanguageProofTest {
                 """.formatted(pkg, pkg));
             return PolyglotHostProcess.start(
                 List.of("python3", app.toString()), appDir, env, Duration.ofSeconds(10));
+        } else {
+            Path app = genDir.resolve("app.php");
+            Files.writeString(app, """
+                <?php
+                declare(strict_types=1);
+                require_once __DIR__ . '/host.php';
+                use Tpf\\InvoiceStreamingProof\\FunctionContext;
+                use Tpf\\InvoiceStreamingProof\\FunctionHandlers;
+                use Tpf\\InvoiceStreamingProof\\Host;
+                use Tpf\\InvoiceStreamingProof\\InvoiceBatch;
+                use Tpf\\InvoiceStreamingProof\\PricedLine;
+                use Tpf\\InvoiceStreamingProof\\SettlementSummary;
+                use Tpf\\InvoiceStreamingProof\\TpfBusinessRejectionException;
+                use Tpf\\InvoiceStreamingProof\\TpfTransientException;
+                use Tpf\\InvoiceStreamingProof\\ValidatedBatch;
+
+                $metricsPath = getenv('METRICS_FILE') ?: null;
+                $metrics = new \\ArrayObject(['validateCalls' => 0]);
+                $saveMetrics = static function () use ($metricsPath, $metrics): void {
+                    if ($metricsPath !== null) {
+                        file_put_contents($metricsPath, json_encode($metrics->getArrayCopy()));
+                    }
+                };
+                $saveMetrics();
+
+                function parseDec(string $raw): array {
+                    $s = trim($raw);
+                    $neg = str_starts_with($s, '-');
+                    $body = $neg ? substr($s, 1) : $s;
+                    $dot = strpos($body, '.');
+                    $digits = $dot === false ? $body : substr($body, 0, $dot) . substr($body, $dot + 1);
+                    $scale = $dot === false ? 0 : strlen($body) - $dot - 1;
+                    return [$neg ? -((int) $digits) : (int) $digits, $scale];
+                }
+                function formatDec(int $unscaled, int $scale): string {
+                    $neg = $unscaled < 0;
+                    $digits = (string) ($neg ? -$unscaled : $unscaled);
+                    if ($scale <= 0) return ($neg ? '-' : '') . $digits;
+                    if (strlen($digits) <= $scale) $digits = str_repeat('0', $scale - strlen($digits) + 1) . $digits;
+                    $intPart = substr($digits, 0, strlen($digits) - $scale);
+                    $fracPart = rtrim(substr($digits, strlen($digits) - $scale), '0');
+                    return ($neg ? '-' : '') . ($fracPart !== '' ? "{$intPart}.{$fracPart}" : $intPart);
+                }
+                function mulDecInt(string $raw, int $factor): string {
+                    [$u, $s] = parseDec($raw);
+                    return formatDec($u * $factor, $s);
+                }
+                function addDec(string $aRaw, string $bRaw): string {
+                    [$au, $as] = parseDec($aRaw);
+                    [$bu, $bs] = parseDec($bRaw);
+                    $scale = max($as, $bs);
+                    $au *= (10 ** ($scale - $as));
+                    $bu *= (10 ** ($scale - $bs));
+                    return formatDec($au + $bu, $scale);
+                }
+
+                $handlers = new class($metrics, $saveMetrics) implements FunctionHandlers {
+                    private int $transientOnce = 0;
+                    public function __construct(private \\ArrayObject $metrics, private $saveMetrics) {}
+                    public function validateInvoice(InvoiceBatch $input, FunctionContext $ctx): ValidatedBatch {
+                        $this->metrics['validateCalls']++;
+                        ($this->saveMetrics)();
+                        if ($input->mode === 'REJECT') {
+                            throw new TpfBusinessRejectionException('INVALID_INVOICE', 'rejected by rule');
+                        }
+                        if ($input->mode === 'TRANSIENT_ONCE' && $this->transientOnce === 0) {
+                            $this->transientOnce++;
+                            throw new TpfTransientException('BUSY', 'transient failure');
+                        }
+                        return new ValidatedBatch(
+                            batchSeq: $input->batchSeq + 1,
+                            currency: $input->currency,
+                            expedited: $input->expedited,
+                            items: $input->items,
+                        );
+                    }
+                    public function splitLineItems(ValidatedBatch $input, FunctionContext $ctx): iterable {
+                        foreach ($input->items as $item) {
+                            yield new PricedLine(
+                                batchSeq: $input->batchSeq,
+                                lineTotal: mulDecInt($item->unitPrice, $item->qty),
+                                sku: $item->sku,
+                            );
+                        }
+                    }
+                    public function aggregateSettlement(iterable $inputs, FunctionContext $ctx): SettlementSummary {
+                        $batchSeq = 0;
+                        $lineCount = 0;
+                        $grandTotal = '0';
+                        foreach ($inputs as $line) {
+                            $batchSeq = $line->batchSeq;
+                            $lineCount++;
+                            $grandTotal = addDec($grandTotal, $line->lineTotal);
+                        }
+                        return new SettlementSummary(batchSeq: $batchSeq, grandTotal: $grandTotal, lineCount: $lineCount);
+                    }
+                };
+
+                $running = Host::start($handlers, sharedSecret: (string) getenv('TPF_SECRET'));
+                echo 'READY ' . $running->baseUrl() . "\\n";
+                fflush(STDOUT);
+                $running->serve();
+                """);
+            return PolyglotHostProcess.start(
+                List.of("php", app.toString()), genDir, env, Duration.ofSeconds(10));
         }
     }
 
@@ -700,7 +855,7 @@ class PolyglotCrossLanguageProofTest {
                 List.of("node", app.toString()), genDir,
                 Map.of("TPF_SECRET", SHARED_SECRET, "METRICS_FILE", metricsFile.toString()),
                 Duration.ofSeconds(10));
-        } else {
+        } else if (target == PolyglotCompiler.Target.PYTHON) {
             Path appDir = genDir.getParent();
             String pkg = genDir.getFileName().toString();
             Path app = appDir.resolve("app.py");
@@ -808,6 +963,139 @@ class PolyglotCrossLanguageProofTest {
                 """.formatted(pkg, pkg));
             return PolyglotHostProcess.start(
                 List.of("python3", app.toString()), appDir,
+                Map.of("TPF_SECRET", SHARED_SECRET, "METRICS_FILE", metricsFile.toString()),
+                Duration.ofSeconds(10));
+        } else {
+            Path app = genDir.resolve("app.php");
+            Files.writeString(app, """
+                <?php
+                declare(strict_types=1);
+                require_once __DIR__ . '/host.php';
+                use Tpf\\InvoiceConnectorAwaitProof\\ApprovalDecision;
+                use Tpf\\InvoiceConnectorAwaitProof\\CommandConnectorContext;
+                use Tpf\\InvoiceConnectorAwaitProof\\CommandReconcileContext;
+                use Tpf\\InvoiceConnectorAwaitProof\\ConnectorHandlers;
+                use Tpf\\InvoiceConnectorAwaitProof\\FinalNotice;
+                use Tpf\\InvoiceConnectorAwaitProof\\FunctionContext;
+                use Tpf\\InvoiceConnectorAwaitProof\\FunctionHandlers;
+                use Tpf\\InvoiceConnectorAwaitProof\\FxQuote;
+                use Tpf\\InvoiceConnectorAwaitProof\\FxRequest;
+                use Tpf\\InvoiceConnectorAwaitProof\\Host;
+                use Tpf\\InvoiceConnectorAwaitProof\\LedgerReceipt;
+                use Tpf\\InvoiceConnectorAwaitProof\\QueryConnectorContext;
+                use Tpf\\InvoiceConnectorAwaitProof\\TransferOrder;
+
+                $metricsPath = (string) getenv('METRICS_FILE');
+                $metrics = new \\ArrayObject([
+                    'prepareCalls' => 0,
+                    'finalizeCalls' => 0,
+                    'fxQueryCalls' => 0,
+                    'ledgerDispatchCalls' => 0,
+                    'ledgerReconcileCalls' => 0,
+                    'fxQuerySawSecret' => false,
+                    'ledgerCommandSawSecret' => false,
+                    'functionSawSecret' => false,
+                ]);
+                $save = static function () use ($metricsPath, $metrics): void {
+                    file_put_contents($metricsPath, json_encode($metrics->getArrayCopy()));
+                };
+                $save();
+
+                $checkNoSecret = static function (FunctionContext $ctx) use ($metrics): void {
+                    if (getenv('fx-api-key') !== false || getenv('ledger-api-key') !== false) {
+                        $metrics['functionSawSecret'] = true;
+                    }
+                    $serialized = serialize($ctx);
+                    if (property_exists($ctx, 'secrets') || str_contains($serialized, 'secret-fx-42') || str_contains($serialized, 'secret-ledger-99')) {
+                        $metrics['functionSawSecret'] = true;
+                    }
+                };
+
+                $handlers = new class($metrics, $save, $checkNoSecret) implements FunctionHandlers {
+                    public function __construct(private \\ArrayObject $metrics, private $save, private $checkNoSecret) {}
+                    public function prepareTransfer(TransferOrder $input, FunctionContext $ctx): FxRequest {
+                        $this->metrics['prepareCalls']++;
+                        ($this->checkNoSecret)($ctx);
+                        ($this->save)();
+                        return new FxRequest(amount: $input->amount, currency: $input->currency, orderSeq: $input->orderSeq + 1);
+                    }
+                    public function awaitSignoff(LedgerReceipt $input, FunctionContext $ctx): ApprovalDecision {
+                        throw new \\RuntimeException('Await owned by TPF');
+                    }
+                    public function finalizeNotice(ApprovalDecision $input, FunctionContext $ctx): FinalNotice {
+                        $this->metrics['finalizeCalls']++;
+                        ($this->checkNoSecret)($ctx);
+                        ($this->save)();
+                        return new FinalNotice(
+                            approver: $input->approver,
+                            entryId: $input->entryId,
+                            orderSeq: $input->orderSeq,
+                            settledAmount: $input->postedAmount,
+                        );
+                    }
+                };
+
+                $connectors = new class($metrics, $save) implements ConnectorHandlers {
+                    /** @var array<string, LedgerReceipt> */
+                    private array $posted = [];
+                    private bool $ambiguousTriggered = false;
+                    public function __construct(private \\ArrayObject $metrics, private $save) {}
+                    public function queryFxQuote(FxRequest $input, QueryConnectorContext $ctx): array {
+                        $this->metrics['fxQueryCalls']++;
+                        if (($ctx->secrets['fx-api-key'] ?? '') === 'secret-fx-42') {
+                            $this->metrics['fxQuerySawSecret'] = true;
+                        }
+                        ($this->save)();
+                        return [
+                            'outcome' => 'FOUND',
+                            'payload' => new FxQuote(convertedAmount: $input->amount, orderSeq: $input->orderSeq, rateSource: 'fx-live'),
+                        ];
+                    }
+                    public function dispatchLedgerPost(FxQuote $input, CommandConnectorContext $ctx): array {
+                        $this->metrics['ledgerDispatchCalls']++;
+                        if (($ctx->secrets['ledger-api-key'] ?? '') === 'secret-ledger-99') {
+                            $this->metrics['ledgerCommandSawSecret'] = true;
+                        }
+                        $rec = new LedgerReceipt(
+                            entryId: 'LEDGER-' . $input->orderSeq,
+                            orderSeq: $input->orderSeq,
+                            postedAmount: $input->convertedAmount,
+                        );
+                        $this->posted[$ctx->dispatchIdentity->providerIdempotencyKey] = $rec;
+                        if ($input->orderSeq === 9007199254740995 && !$this->ambiguousTriggered) {
+                            $this->ambiguousTriggered = true;
+                            ($this->save)();
+                            return ['outcome' => 'AMBIGUOUS', 'message' => 'simulated post-commit timeout'];
+                        }
+                        ($this->save)();
+                        return [
+                            'outcome' => 'SUCCEEDED',
+                            'payload' => $rec,
+                            'receiptReference' => $rec->entryId,
+                        ];
+                    }
+                    public function reconcileLedgerPost(CommandReconcileContext $ctx): array {
+                        $this->metrics['ledgerReconcileCalls']++;
+                        ($this->save)();
+                        $rec = $this->posted[$ctx->dispatchIdentity->providerIdempotencyKey] ?? null;
+                        if ($rec === null) {
+                            return ['outcome' => 'NOT_FOUND'];
+                        }
+                        return [
+                            'outcome' => 'CONFIRMED_SUCCEEDED',
+                            'payload' => $rec,
+                            'receiptReference' => $rec->entryId,
+                        ];
+                    }
+                };
+
+                $running = Host::start($handlers, $connectors, sharedSecret: (string) getenv('TPF_SECRET'));
+                echo 'READY ' . $running->baseUrl() . "\\n";
+                fflush(STDOUT);
+                $running->serve();
+                """);
+            return PolyglotHostProcess.start(
+                List.of("php", app.toString()), genDir,
                 Map.of("TPF_SECRET", SHARED_SECRET, "METRICS_FILE", metricsFile.toString()),
                 Duration.ofSeconds(10));
         }
