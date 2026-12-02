@@ -30,8 +30,13 @@ class PolyglotDynamoEquivalenceIT {
         Path yaml = PolyglotCrossLanguageProofTest.resourcePath("invoice-streaming-pipeline.yaml", temp);
 
         try (DynamoProofStoreHelper dynamoHelper = new DynamoProofStoreHelper()) {
-            for (PolyglotCompiler.Target target : List.of(
-                PolyglotCompiler.Target.TYPESCRIPT, PolyglotCompiler.Target.PYTHON)) {
+            java.util.List<PolyglotCompiler.Target> targets = new java.util.ArrayList<>(List.of(
+                PolyglotCompiler.Target.TYPESCRIPT, PolyglotCompiler.Target.PYTHON));
+            if (PolyglotHostProcess.isPhpAvailable() || "true".equalsIgnoreCase(System.getenv("CI"))) {
+                PolyglotHostProcess.requirePhp();
+                targets.add(PolyglotCompiler.Target.PHP);
+            }
+            for (PolyglotCompiler.Target target : targets) {
                 String label = target.id();
                 Path workDir = temp.resolve(label);
                 Path genDir = workDir.resolve("gen");
