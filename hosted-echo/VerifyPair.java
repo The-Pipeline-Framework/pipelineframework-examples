@@ -78,7 +78,7 @@ class VerifyPair {
         try {
             var resolved = new ReleaseVerifier().verify(descriptor, scratch,
                     ResolverProfile.localOnly(), CredentialResolver.NONE).resolved();
-            Map<String, Object> metadata = mapper.readerFor(new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {})
+            Map<String, Object> metadata = mapper.readerFor(new tools.jackson.core.type.TypeReference<Map<String, Object>>() {})
                     .readValue(resolved.compiledTruthDirectory().resolve("META-INF/pipeline/connector-bindings.json").toFile());
             var authority = new AwsDurableHostedProfile.ConnectorAuthority("store", "fixture.echo", 1);
             AwsDurableHostedProfile.requireSupported(release, resolved.contract(), metadata, Set.of(authority));

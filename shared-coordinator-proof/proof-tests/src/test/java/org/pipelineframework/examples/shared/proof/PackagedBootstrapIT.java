@@ -1,7 +1,7 @@
 package org.pipelineframework.examples.shared.proof;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.net.ServerSocket;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Real production CDI/bootstrap evidence, deliberately separate from execution acceptance. */
 class PackagedBootstrapIT {
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build();
 
     @Test void productionPackagesBootWithApplicationFreeCoordinator() throws Exception {
@@ -55,12 +55,12 @@ class PackagedBootstrapIT {
                     JsonNode descriptor = contracts.get(app).path("steps").get(0)
                         .path("deferredCompletion").path("runtimeDescriptor");
                     assertEquals(1, descriptor.path("schemaVersion").asInt());
-                    assertEquals("Pending", descriptor.path("canonicalInputTypeId").asText());
-                    assertEquals("Approved", descriptor.path("canonicalOutputTypeId").asText());
-                    assertEquals("ApprovalReply", descriptor.path("completionPayloadTypeId").asText());
+                    assertEquals("Pending", descriptor.path("canonicalInputTypeId").asString());
+                    assertEquals("Approved", descriptor.path("canonicalOutputTypeId").asString());
+                    assertEquals("ApprovalReply", descriptor.path("completionPayloadTypeId").asString());
                     assertFalse(descriptor.has("transportConfig"), "Worker transport settings must stay out of the compiled contract");
                     assertTrue(contracts.get(app).path("steps").get(0).path("deferredCompletion")
-                        .path("transportConfigFingerprint").asText().matches("[0-9a-f]{64}"),
+                        .path("transportConfigFingerprint").asString().matches("[0-9a-f]{64}"),
                         "The compiled contract must retain the transport configuration fingerprint");
                 }
                 inventory.put(app, inventory(module));
@@ -89,8 +89,8 @@ class PackagedBootstrapIT {
                 String prefix = "pipeline.orchestrator.worker.targets." + app + ".";
                 properties.put("tpf.proof.worker." + app + ".secret", "local-proof-worker-" + app);
                 var target = Map.of("tenant-id", app.equals("b") ? "tenant-b" : "tenant-a",
-                    "pipeline-id", contract.path("pipelineId").asText(),
-                    "contract-version", contract.path("contractVersion").asText(),
+                    "pipeline-id", contract.path("pipelineId").asString(),
+                    "contract-version", contract.path("contractVersion").asString(),
                     "release-version", "release-" + app, "worker-id", "worker-" + app,
                     "endpoint", "http://127.0.0.1:" + entry.getValue().port(),
                     "shared-secret-ref", "sys:tpf.proof.worker." + app + ".secret", "artifact-id", "worker-" + app,
@@ -102,7 +102,7 @@ class PackagedBootstrapIT {
             try (var process = start(coordinator, properties, evidence.resolve("coordinator.log"))) {
                 awaitStatus(process, "/tpf/control-plane/tenants/tenant-a/interactions/pending", "local-proof-admin", 200);
                 JsonNode report = JSON.readTree(evidence.resolve("coordinator.json").toFile());
-                assertEquals("CDI_BOOTSTRAP_ONLY", report.path("phase").asText());
+                assertEquals("CDI_BOOTSTRAP_ONLY", report.path("phase").asString());
                 assertEquals(classes.size(), report.path("absentClasses").size());
                 assertEquals(resources.size(), report.path("absentResources").size());
             }
@@ -132,9 +132,9 @@ class PackagedBootstrapIT {
         JsonNode capability = JSON.readTree(response.body());
         assertEquals(contract.path("pipelineId"), capability.path("pipelineId"));
         assertEquals(contract.path("contractVersion"), capability.path("contractVersion"));
-        assertEquals("release-" + app, capability.path("releaseVersion").asText());
-        assertEquals("worker-" + app, capability.path("artifactId").asText());
-        assertEquals("sha256:" + artifactDigest, capability.path("artifactDigest").asText());
+        assertEquals("release-" + app, capability.path("releaseVersion").asString());
+        assertEquals("worker-" + app, capability.path("artifactId").asString());
+        assertEquals("sha256:" + artifactDigest, capability.path("artifactDigest").asString());
         JSON.writerWithDefaultPrettyPrinter().writeValue(evidence.resolve(app + "-capability.json").toFile(), capability);
     }
 

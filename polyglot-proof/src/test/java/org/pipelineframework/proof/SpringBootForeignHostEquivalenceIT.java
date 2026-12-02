@@ -34,10 +34,10 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.Optional;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.JsonToken;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.pipelineframework.PolyglotProofHarness;
@@ -149,7 +149,7 @@ class SpringBootForeignHostEquivalenceIT {
                         "{\"tenantId\":\"native-spring\",\"executionKey\":\"stream-1\",\"payload\":"
                             + STREAM_OK_PAYLOAD + "}");
                     JsonNode run = EXACT_JSON.readTree(runBody);
-                    assertEquals("SUCCEEDED", run.path("status").asText(),
+                    assertEquals("SUCCEEDED", run.path("status").asString(),
                         "Native tpf dev streaming failed: " + new String(runBody, StandardCharsets.UTF_8));
                     byte[] nativeStreamBytes = extractRawFieldBytes(runBody, "result");
                     assertEquals(
@@ -174,8 +174,8 @@ class SpringBootForeignHostEquivalenceIT {
                         dev1.baseUri().resolve("/runs"),
                         "{\"tenantId\":\"native-spring\",\"executionKey\":\"await-1\",\"payload\":"
                             + AWAIT_PAYLOAD + "}");
-                    assertEquals("WAITING_EXTERNAL", run.path("status").asText(), "Expected WAITING_EXTERNAL: " + run);
-                    interactionId = run.path("interactionId").asText();
+                    assertEquals("WAITING_EXTERNAL", run.path("status").asString(), "Expected WAITING_EXTERNAL: " + run);
+                    interactionId = run.path("interactionId").asString();
                     assertFalse(interactionId.isBlank());
                     NativeTpfSigkillEquivalenceIT.sigkill(dev1);
                 } finally {
@@ -191,7 +191,7 @@ class SpringBootForeignHostEquivalenceIT {
                         "{\"tenantId\":\"native-spring\",\"interactionId\":\"" + interactionId
                             + "\",\"completionId\":\"comp-spring-await-1\",\"payload\":" + AWAIT_COMPLETION + "}");
                     JsonNode completed = EXACT_JSON.readTree(completedBody);
-                    assertEquals("SUCCEEDED", completed.path("status").asText(),
+                    assertEquals("SUCCEEDED", completed.path("status").asString(),
                         "Resumed native tpf dev Await failed: " + new String(completedBody, StandardCharsets.UTF_8));
                     assertFalse(completed.path("duplicate").asBoolean());
                     byte[] nativeAwaitBytes = extractRawFieldBytes(completedBody, "result");
@@ -264,7 +264,7 @@ class SpringBootForeignHostEquivalenceIT {
     private static void assertStreamingSnapshot(String label, StreamingSnapshot snap) throws Exception {
         assertEquals(ExecutionStatus.SUCCEEDED, snap.okStatus(), label + " OK status");
         JsonNode okNode = EXACT_JSON.readTree(snap.okJson());
-        assertEquals("ord-eq-1", okNode.path("orderId").asText());
+        assertEquals("ord-eq-1", okNode.path("orderId").asString());
         assertEquals(ODD_INT64 + 3L, okNode.path("sequenceNumber").asLong());
         assertEquals(3, okNode.path("totalLines").asInt());
         BigDecimal expectedTotal = new BigDecimal(EXACT_DECIMAL)
@@ -313,7 +313,7 @@ class SpringBootForeignHostEquivalenceIT {
      * without parsing and reserialising the value.
      */
     private static byte[] extractRawFieldBytes(byte[] jsonBody, String fieldName) throws Exception {
-        try (JsonParser parser = EXACT_JSON.getFactory().createParser(jsonBody)) {
+        try (JsonParser parser = EXACT_JSON.createParser(jsonBody)) {
             if (parser.nextToken() != JsonToken.START_OBJECT) {
                 throw new IllegalStateException("Expected top-level JSON object");
             }

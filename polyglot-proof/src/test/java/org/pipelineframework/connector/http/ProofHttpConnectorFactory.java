@@ -16,7 +16,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.pipelineframework.config.pipeline.PipelineJson;
 import org.pipelineframework.connector.CommandCapabilities;
 import org.pipelineframework.connector.CommandExecutionPosture;
@@ -225,7 +225,7 @@ public final class ProofHttpConnectorFactory {
         JsonNode req = objectSchema.node().path("required");
         if (req.isArray()) {
             for (JsonNode item : req) {
-                if (fieldName.equals(item.asText())) {
+                if (fieldName.equals(item.asString())) {
                     return true;
                 }
             }

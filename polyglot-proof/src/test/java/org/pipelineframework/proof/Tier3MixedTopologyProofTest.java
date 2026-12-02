@@ -21,7 +21,7 @@ import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManagerFactory;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.sun.net.httpserver.HttpsConfigurator;
 import com.sun.net.httpserver.HttpsServer;
 import io.smallrye.mutiny.Uni;
@@ -120,10 +120,10 @@ class Tier3MixedTopologyProofTest {
                 return;
             }
             JsonNode req = PolyglotProofHarness.JSON.readTree(ex.getRequestBody().readAllBytes());
-            String body = "{\"settlementId\":\"SET-" + req.path("branch").asText() + "-" + req.path("orderSeq").asText()
-                + "\",\"orderSeq\":" + req.path("orderSeq").asText()
-                + ",\"branch\":\"" + req.path("branch").asText()
-                + "\",\"settledAmount\":" + req.path("amount").asText() + "}";
+            String body = "{\"settlementId\":\"SET-" + req.path("branch").asString() + "-" + req.path("orderSeq").asString()
+                + "\",\"orderSeq\":" + req.path("orderSeq").asString()
+                + ",\"branch\":\"" + req.path("branch").asString()
+                + "\",\"settledAmount\":" + req.path("amount").asString() + "}";
             byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
             ex.getResponseHeaders().set("Content-Type", "application/json");
             ex.sendResponseHeaders(201, bytes.length);
@@ -228,12 +228,12 @@ class Tier3MixedTopologyProofTest {
                         assertEquals(ExecutionStatus.SUCCEEDED, expressUpstream.status(),
                             "Express upstream failed: " + expressUpstream.errorMessage());
                         JsonNode expressDispatch = upstream.getResultJson("t1", expressUpstream.executionId());
-                        assertEquals("EXPRESS", expressDispatch.path("branch").asText());
-                        assertEquals("INSTANT_WIRE", expressDispatch.path("channel").asText());
+                        assertEquals("EXPRESS", expressDispatch.path("branch").asString());
+                        assertEquals("INSTANT_WIRE", expressDispatch.path("channel").asString());
                         assertEquals(95, expressDispatch.path("score").asInt(),
                             "SIDE_EFFECT mutation (-999) must NOT leak into downstream canonical payload");
-                        assertEquals(EXACT_INT64, expressDispatch.path("orderSeq").asText());
-                        assertEquals(EXACT_DECIMAL, expressDispatch.path("amount").asText());
+                        assertEquals(EXACT_INT64, expressDispatch.path("orderSeq").asString());
+                        assertEquals(EXACT_DECIMAL, expressDispatch.path("amount").asString());
 
                         // 2. STANDARD branch (regular account -> MEDIUM risk + expedited=false)
                         ExecutionRecord<Object, Object> standardUpstream = upstream.submitAndDrain(
@@ -242,8 +242,8 @@ class Tier3MixedTopologyProofTest {
                         assertEquals(ExecutionStatus.SUCCEEDED, standardUpstream.status(),
                             "Standard upstream failed: " + standardUpstream.errorMessage());
                         JsonNode standardDispatch = upstream.getResultJson("t1", standardUpstream.executionId());
-                        assertEquals("STANDARD", standardDispatch.path("branch").asText());
-                        assertEquals("ACH_BATCH", standardDispatch.path("channel").asText());
+                        assertEquals("STANDARD", standardDispatch.path("branch").asString());
+                        assertEquals("ACH_BATCH", standardDispatch.path("channel").asString());
                         assertEquals(60, standardDispatch.path("score").asInt(),
                             "SIDE_EFFECT mutation (-999) must NOT leak into standard branch payload");
 
@@ -255,18 +255,18 @@ class Tier3MixedTopologyProofTest {
                             "Downstream pipeline must own an independent executionId after checkpoint handoff");
                         assertEquals(ExecutionStatus.SUCCEEDED, expressHandoff.downstreamStatus());
                         JsonNode expressConf = PolyglotProofHarness.JSON.readTree(expressHandoff.downstreamResultJson());
-                        assertEquals("SET-EXPRESS-" + EXACT_INT64, expressConf.path("settlementId").asText());
-                        assertEquals("EXPRESS", expressConf.path("branch").asText());
-                        assertEquals(EXACT_INT64, expressConf.path("orderSeq").asText());
-                        assertEquals(EXACT_DECIMAL, expressConf.path("settledAmount").asText());
+                        assertEquals("SET-EXPRESS-" + EXACT_INT64, expressConf.path("settlementId").asString());
+                        assertEquals("EXPRESS", expressConf.path("branch").asString());
+                        assertEquals(EXACT_INT64, expressConf.path("orderSeq").asString());
+                        assertEquals(EXACT_DECIMAL, expressConf.path("settledAmount").asString());
 
                         HandoffRecord standardHandoff = handoffs.get(1);
                         assertNotEquals(standardHandoff.upstreamExecutionId(), standardHandoff.downstreamExecutionId());
                         assertEquals(ExecutionStatus.SUCCEEDED, standardHandoff.downstreamStatus());
                         JsonNode standardConf = PolyglotProofHarness.JSON.readTree(standardHandoff.downstreamResultJson());
-                        assertEquals("SET-STANDARD-42", standardConf.path("settlementId").asText());
-                        assertEquals("STANDARD", standardConf.path("branch").asText());
-                        assertEquals("250.75", standardConf.path("settledAmount").asText());
+                        assertEquals("SET-STANDARD-42", standardConf.path("settlementId").asString());
+                        assertEquals("STANDARD", standardConf.path("branch").asString());
+                        assertEquals("250.75", standardConf.path("settledAmount").asString());
 
                         // Verify Node SIDE_EFFECT ran exactly twice (once per run) with exact canonical payloads
                         List<String> auditLines = Files.readAllLines(nodeAuditLog, StandardCharsets.UTF_8);

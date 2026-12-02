@@ -1,9 +1,9 @@
 package org.pipelineframework.stdio.demo.mapper;
 
 import java.util.List;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import org.pipelineframework.objectingest.ObjectSnapshot;
 import org.pipelineframework.objectingest.ObjectSnapshotMapper;
@@ -11,7 +11,7 @@ import org.pipelineframework.stdio.demo.common.domain.GreetingRequests;
 
 /** Maps one EOF-delimited JSON value into the typed pipeline input. */
 public final class GreetingRequestObjectMapper implements ObjectSnapshotMapper<GreetingRequests> {
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
 
     @Override
     public GreetingRequests map(ObjectSnapshot snapshot) {
@@ -22,13 +22,13 @@ public final class GreetingRequestObjectMapper implements ObjectSnapshotMapper<G
         JsonNode root;
         try {
             root = JSON.readTree(content);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException("stdin must contain valid JSON", e);
         }
         List<JsonNode> values = root.isObject() ? List.of(root)
             : root.isArray() ? java.util.stream.StreamSupport.stream(root.spliterator(), false).toList()
             : List.of();
-        if (values.isEmpty() || values.stream().anyMatch(value -> !value.hasNonNull("name") || !value.path("name").isTextual())) {
+        if (values.isEmpty() || values.stream().anyMatch(value -> !value.hasNonNull("name") || !value.path("name").isString())) {
             throw new IllegalArgumentException("stdin must contain one JSON object or JSON collection with name fields");
         }
         List<String> names = values.stream().map(value -> value.path("name").textValue()).toList();

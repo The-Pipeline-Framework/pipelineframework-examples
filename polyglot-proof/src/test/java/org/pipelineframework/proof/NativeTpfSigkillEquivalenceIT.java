@@ -29,10 +29,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.cfg.JsonNodeFeature;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.cfg.JsonNodeFeature;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -64,9 +64,10 @@ class NativeTpfSigkillEquivalenceIT {
     private static final String EXACT_INT64 = "9007199254740994";
     private static final String EXACT_INT64_NEXT = "9007199254740995";
 
-    private static final ObjectMapper EXACT_JSON = PipelineJson.mapper().copy()
+    private static final ObjectMapper EXACT_JSON = PipelineJson.rebuild()
         .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
-        .configure(JsonNodeFeature.STRIP_TRAILING_BIGDECIMAL_ZEROES, false);
+        .configure(JsonNodeFeature.STRIP_TRAILING_BIGDECIMAL_ZEROES, false)
+        .build();
 
     private static final HttpClient HTTP = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(15))
@@ -136,9 +137,9 @@ class NativeTpfSigkillEquivalenceIT {
             try {
                 JsonNode run1 = httpPostJson(dev1.baseUri().resolve("/runs"),
                     "{\"tenantId\":\"native-t\",\"executionKey\":\"await-sigkill-1\",\"payload\":" + awaitPayloadJson + "}");
-                assertEquals("WAITING_EXTERNAL", run1.path("status").asText(), "Expected WAITING_EXTERNAL: " + run1);
-                String exec1Id = run1.path("executionId").asText();
-                String interaction1Id = run1.path("interactionId").asText();
+                assertEquals("WAITING_EXTERNAL", run1.path("status").asString(), "Expected WAITING_EXTERNAL: " + run1);
+                String exec1Id = run1.path("executionId").asString();
+                String interaction1Id = run1.path("interactionId").asString();
                 assertFalse(interaction1Id.isBlank());
 
                 // Hard SIGKILL while suspended in WAITING_EXTERNAL
@@ -150,27 +151,27 @@ class NativeTpfSigkillEquivalenceIT {
                 try {
                     assertNotEquals(pid1, dev2.osPid(), "Restarted native tpf dev must have a new PID");
                     JsonNode persisted1 = httpGetJson(dev2.baseUri().resolve("/runs/native-t/" + exec1Id));
-                    assertEquals("WAITING_EXTERNAL", persisted1.path("status").asText());
-                    assertEquals(interaction1Id, persisted1.path("interactionId").asText());
+                    assertEquals("WAITING_EXTERNAL", persisted1.path("status").asString());
+                    assertEquals(interaction1Id, persisted1.path("interactionId").asString());
                     assertEquals(EXACT_INT64_NEXT,
-                        persisted1.path("awaitRequestPayload").path("sequenceNumber").asText(),
+                        persisted1.path("awaitRequestPayload").path("sequenceNumber").asString(),
                         "Recovered awaitRequestPayload must preserve exact int64 > 2^53 after SIGKILL");
                     assertEquals(EXACT_DECIMAL,
-                        persisted1.path("awaitRequestPayload").path("amount").asText(),
+                        persisted1.path("awaitRequestPayload").path("amount").asString(),
                         "Recovered awaitRequestPayload must preserve 29-digit exact decimal after SIGKILL");
 
                     JsonNode completed1 = httpPostJson(dev2.baseUri().resolve("/awaits/complete"),
                         "{\"tenantId\":\"native-t\",\"interactionId\":\"" + interaction1Id
                             + "\",\"completionId\":\"comp-await-1\",\"payload\":" + awaitCompletionJson + "}");
-                    assertEquals("SUCCEEDED", completed1.path("status").asText(), "Post-SIGKILL Await failed: " + completed1);
+                    assertEquals("SUCCEEDED", completed1.path("status").asString(), "Post-SIGKILL Await failed: " + completed1);
                     assertFalse(completed1.path("duplicate").asBoolean());
                     nativeAwaitResultJson = EXACT_JSON.writeValueAsString(completed1.path("result"));
 
                     // Trigger durable WAIT_RETRY, then hard SIGKILL before retry runs
                     JsonNode run2 = httpPostJson(dev2.baseUri().resolve("/runs"),
                         "{\"tenantId\":\"native-t\",\"executionKey\":\"retry-sigkill-1\",\"payload\":" + retryPayloadJson + "}");
-                    assertEquals("WAIT_RETRY", run2.path("status").asText(), "Expected WAIT_RETRY: " + run2);
-                    String exec2Id = run2.path("executionId").asText();
+                    assertEquals("WAIT_RETRY", run2.path("status").asString(), "Expected WAIT_RETRY: " + run2);
+                    String exec2Id = run2.path("executionId").asString();
 
                     long pid2 = dev2.osPid();
                     sigkill(dev2);
@@ -185,16 +186,16 @@ class NativeTpfSigkillEquivalenceIT {
                         JsonNode recovered2 = awaitStatus(dev3.baseUri().resolve("/runs/native-t/" + exec2Id),
                             "WAITING_EXTERNAL", Duration.ofSeconds(10));
                         assertEquals(EXACT_INT64_NEXT,
-                            recovered2.path("awaitRequestPayload").path("sequenceNumber").asText(),
+                            recovered2.path("awaitRequestPayload").path("sequenceNumber").asString(),
                             "Post-WAIT_RETRY SIGKILL awaitRequestPayload must preserve exact int64 > 2^53");
                         assertEquals(EXACT_DECIMAL,
-                            recovered2.path("awaitRequestPayload").path("amount").asText(),
+                            recovered2.path("awaitRequestPayload").path("amount").asString(),
                             "Post-WAIT_RETRY SIGKILL awaitRequestPayload must preserve 29-digit exact decimal");
-                        String interaction2Id = recovered2.path("interactionId").asText();
+                        String interaction2Id = recovered2.path("interactionId").asString();
                         JsonNode completed2 = httpPostJson(dev3.baseUri().resolve("/awaits/complete"),
                             "{\"tenantId\":\"native-t\",\"interactionId\":\"" + interaction2Id
                                 + "\",\"completionId\":\"comp-retry-1\",\"payload\":" + retryCompletionJson + "}");
-                        assertEquals("SUCCEEDED", completed2.path("status").asText(), "Post-retry-SIGKILL failed: " + completed2);
+                        assertEquals("SUCCEEDED", completed2.path("status").asString(), "Post-retry-SIGKILL failed: " + completed2);
                         nativeRetryResultJson = EXACT_JSON.writeValueAsString(completed2.path("result"));
                     } finally {
                         dev3.close();
@@ -300,11 +301,11 @@ class NativeTpfSigkillEquivalenceIT {
                 JsonNode release = EXACT_JSON.readTree(releaseResp.body());
                 String jsonUrl = "";
                 for (JsonNode asset : release.path("assets")) {
-                    String name = asset.path("name").asText("");
+                    String name = asset.path("name").asString("");
                     if (name.endsWith("-" + plat + ".zip")) {
-                        zipUrl = asset.path("browser_download_url").asText("");
+                        zipUrl = asset.path("browser_download_url").asString("");
                     } else if (name.endsWith("-" + plat + ".json")) {
-                        jsonUrl = asset.path("browser_download_url").asText("");
+                        jsonUrl = asset.path("browser_download_url").asString("");
                     }
                 }
                 if (zipUrl.isBlank() || jsonUrl.isBlank()) {
@@ -317,7 +318,7 @@ class NativeTpfSigkillEquivalenceIT {
                     return Optional.empty();
                 }
                 JsonNode archiveMeta = EXACT_JSON.readTree(metaAssetResp.body());
-                expectedSha = archiveMeta.path("sha256").asText("").trim().toLowerCase(Locale.ROOT);
+                expectedSha = archiveMeta.path("sha256").asString("").trim().toLowerCase(Locale.ROOT);
                 if (!expectedSha.matches("[0-9a-f]{64}")) {
                     return Optional.empty();
                 }
@@ -480,7 +481,7 @@ class NativeTpfSigkillEquivalenceIT {
             int port = portFuture.get(30, TimeUnit.SECONDS);
             URI baseUri = URI.create("http://127.0.0.1:" + port);
             JsonNode health = httpGetJson(baseUri.resolve("/health"));
-            assertEquals("UP", health.path("status").asText());
+            assertEquals("UP", health.path("status").asString());
             return new NativeDevProcess(proc, baseUri, health.path("pid").asLong(), log);
         } catch (Throwable startupFailure) {
             terminateProcess(proc);
@@ -521,7 +522,7 @@ class NativeTpfSigkillEquivalenceIT {
         JsonNode last = null;
         while (System.nanoTime() < deadline) {
             last = httpGetJson(url);
-            if (expectedStatus.equals(last.path("status").asText())) {
+            if (expectedStatus.equals(last.path("status").asString())) {
                 return last;
             }
             Thread.sleep(100);

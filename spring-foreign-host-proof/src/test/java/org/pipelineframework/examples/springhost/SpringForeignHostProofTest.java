@@ -36,9 +36,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.smallrye.mutiny.Multi;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -145,7 +145,7 @@ class SpringForeignHostProofTest {
             TypedDurablePayload summary = summarise.applyReduce(enriched).await().atMost(Duration.ofSeconds(10));
 
             JsonNode summaryJson = EXACT_JSON.readTree(summary.payload());
-            assertEquals("ord-1", summaryJson.path("orderId").asText());
+            assertEquals("ord-1", summaryJson.path("orderId").asString());
             assertEquals(oddSeq + 3L, summaryJson.path("sequenceNumber").asLong());
             assertEquals(3, summaryJson.path("totalLines").asInt());
             BigDecimal expectedTotal = new BigDecimal(hugeAmount)
@@ -187,7 +187,7 @@ class SpringForeignHostProofTest {
             assertTrue(validate.shouldRetry(transientErr));
             assertTrue(transientErr.getMessage().contains("LEDGER_BUSY"));
             TypedDurablePayload retriedOk = validate.applyOneToOne(retryable).await().atMost(Duration.ofSeconds(10));
-            assertEquals("ord-retry", EXACT_JSON.readTree(retriedOk.payload()).path("orderId").asText());
+            assertEquals("ord-retry", EXACT_JSON.readTree(retriedOk.payload()).path("orderId").asString());
 
             // 2. Tier-2 Custom Query, Command, and Command Reconciliation Connectors
             CompiledContract connContract = compileContract("spring-await-connector-pipeline.yaml", temp);
@@ -234,7 +234,7 @@ class SpringForeignHostProofTest {
                 execCtx,
                 Optional.empty())).toCompletableFuture().join();
             assertInstanceOf(QueryOutcome.Found.class, found);
-            assertEquals("eu-central", ((QueryOutcome.Found<JsonNode>) found).output().path("region").asText());
+            assertEquals("eu-central", ((QueryOutcome.Found<JsonNode>) found).output().path("region").asString());
 
             @SuppressWarnings("unchecked")
             CommandOperation<JsonNode, PolyglotConnectorProvider.OperationConfig, JsonNode> cmdOp =
@@ -271,7 +271,7 @@ class SpringForeignHostProofTest {
             CommandReconciliationResult.ConfirmedSucceeded<JsonNode> confirmed =
                 (CommandReconciliationResult.ConfirmedSucceeded<JsonNode>) reconciled;
             assertEquals("rcpt-reconciled-cmd-amb", confirmed.receipt().value());
-            assertEquals("idem-amb-1", confirmed.outcome().output().path("idempotencyKey").asText());
+            assertEquals("idem-amb-1", confirmed.outcome().output().path("idempotencyKey").asString());
         } finally {
             connectorExecutor.shutdownNow();
         }
@@ -311,13 +311,13 @@ class SpringForeignHostProofTest {
         PipelineYamlConfig yamlConfig = new PipelineYamlConfigLoader().load(yamlPath);
         String contractJson = new PipelineContractMetadataGenerator().renderPolyglotContract(template, yamlConfig);
         JsonNode contractTree = EXACT_JSON.readTree(contractJson);
-        String catalogFp = contractTree.path("canonicalCatalogFingerprint").asText();
+        String catalogFp = contractTree.path("canonicalCatalogFingerprint").asString();
         Map<String, Map<String, Object>> canonicalTypesMap = EXACT_JSON.convertValue(
             contractTree.path("canonicalTypes"), new TypeReference<>() { });
         CanonicalTypeCatalogue catalogue = CanonicalTypeCatalogue.fromCanonicalTypes(canonicalTypesMap);
         Map<String, String> fps = new LinkedHashMap<>();
-        contractTree.path("canonicalTypes").fields().forEachRemaining(entry ->
-            fps.put(entry.getKey(), entry.getValue().path("definitionFingerprint").asText()));
+        contractTree.path("canonicalTypes").properties().forEach(entry ->
+            fps.put(entry.getKey(), entry.getValue().path("definitionFingerprint").asString()));
         return new CompiledContract(catalogFp, catalogue, Map.copyOf(fps));
     }
 

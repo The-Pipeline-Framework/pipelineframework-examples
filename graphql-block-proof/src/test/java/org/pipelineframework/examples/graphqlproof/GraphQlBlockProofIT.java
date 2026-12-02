@@ -225,8 +225,8 @@ class GraphQlBlockProofIT {
 
     private static Response response(String json, List<GraphQLError> errors) {
         Response response = mock(Response.class);
-        JsonObject data = mock(JsonObject.class);
-        when(data.toString()).thenReturn(json);
+        tools.jackson.databind.node.ObjectNode data =
+            (tools.jackson.databind.node.ObjectNode) tools.jackson.databind.json.JsonMapper.builder().build().readTree(json);
         when(response.hasData()).thenReturn(true);
         when(response.getData()).thenReturn(data);
         when(response.getErrors()).thenReturn(errors);

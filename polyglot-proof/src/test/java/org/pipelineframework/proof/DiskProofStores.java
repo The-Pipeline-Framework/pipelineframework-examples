@@ -20,11 +20,11 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import io.smallrye.mutiny.Uni;
 import org.pipelineframework.awaitable.AwaitCompletionAdmission;
 import org.pipelineframework.awaitable.AwaitCompletionCommand;
@@ -64,8 +64,9 @@ import org.pipelineframework.orchestrator.SerializedTransitionPayload;
  */
 public final class DiskProofStores {
 
-    private static final ObjectMapper JSON = PipelineJson.mapper().copy()
-        .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
+    private static final ObjectMapper JSON = PipelineJson.rebuild()
+        .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+        .build();
 
     public final FileExecutionStateStore executionStore;
     public final FileAwaitUnitStore unitStore;
@@ -95,14 +96,14 @@ public final class DiskProofStores {
     private static Optional<Object> decodePayload(JsonTransitionPayloadCodec codec, JsonNode node) {
         if (node == null || node.isNull() || node.isMissingNode()) return Optional.empty();
         SerializedTransitionPayload wire = new SerializedTransitionPayload(
-            node.path("typeId").asText(), node.path("encoding").asText(), node.path("payload").asText());
+            node.path("typeId").asString(), node.path("encoding").asString(), node.path("payload").asString());
         return Optional.of(node.path("wrapped").asBoolean(false) ? wire : codec.decode(wire));
     }
 
     private static Optional<String> optString(JsonNode node, String field) {
         JsonNode v = node.get(field);
         if (v == null || v.isNull()) return Optional.empty();
-        String t = v.asText();
+        String t = v.asString();
         return t.isBlank() ? Optional.empty() : Optional.of(t);
     }
 
@@ -158,7 +159,7 @@ public final class DiskProofStores {
             this.file = file;
             file.readIfPresent().ifPresent(root -> {
                 for (JsonNode n : root.path("intents")) {
-                    if (n.isObject() && n.hasNonNull("key")) entries.put(n.get("key").asText(), (ObjectNode) n);
+                    if (n.isObject() && n.hasNonNull("key")) entries.put(n.get("key").asString(), (ObjectNode) n);
                 }
             });
         }
@@ -477,10 +478,10 @@ public final class DiskProofStores {
             file.readIfPresent().ifPresent(root -> {
                 for (JsonNode n : root.path("executions")) {
                     var r = new ExecutionRecord<>(
-                        n.path("tenantId").asText(), n.path("executionId").asText(), n.path("executionKey").asText(),
-                        n.path("pipelineId").asText(), n.path("contractVersion").asText(), n.path("releaseVersion").asText(),
-                        ExecutionResultShape.valueOf(n.path("resultShape").asText("SINGLE")),
-                        ExecutionStatus.valueOf(n.path("status").asText()),
+                        n.path("tenantId").asString(), n.path("executionId").asString(), n.path("executionKey").asString(),
+                        n.path("pipelineId").asString(), n.path("contractVersion").asString(), n.path("releaseVersion").asString(),
+                        ExecutionResultShape.valueOf(n.path("resultShape").asString("SINGLE")),
+                        ExecutionStatus.valueOf(n.path("status").asString()),
                         n.path("version").asLong(), n.path("currentStepIndex").asInt(), n.path("attempt").asInt(),
                         optString(n, "leaseOwner").orElse(null), n.path("leaseExpiresEpochMs").asLong(),
                         n.path("nextDueEpochMs").asLong(), optString(n, "lastTransitionKey").orElse(null),
@@ -513,11 +514,11 @@ public final class DiskProofStores {
             file.readIfPresent().ifPresent(root -> {
                 for (JsonNode n : root.path("units")) {
                     Set<String> keys = new HashSet<>();
-                    n.path("completedItemKeys").forEach(k -> keys.add(k.asText()));
+                    n.path("completedItemKeys").forEach(k -> keys.add(k.asString()));
                     var u = new AwaitUnitRecord(
-                        n.path("tenantId").asText(), n.path("unitId").asText(), n.path("executionId").asText(),
-                        n.path("stepId").asText(), n.path("stepIndex").asInt(), n.path("cardinality").asText(),
-                        n.path("version").asLong(), AwaitUnitStatus.valueOf(n.path("status").asText()),
+                        n.path("tenantId").asString(), n.path("unitId").asString(), n.path("executionId").asString(),
+                        n.path("stepId").asString(), n.path("stepIndex").asInt(), n.path("cardinality").asString(),
+                        n.path("version").asLong(), AwaitUnitStatus.valueOf(n.path("status").asString()),
                         optString(n, "primaryInteractionId").orElse(null),
                         n.hasNonNull("expectedItemCount") ? n.get("expectedItemCount").asInt() : null,
                         n.path("completedItemCount").asInt(), Set.copyOf(keys), n.path("dispatchComplete").asBoolean(),
@@ -668,11 +669,11 @@ public final class DiskProofStores {
             file.readIfPresent().ifPresent(root -> {
                 for (JsonNode n : root.path("interactions")) {
                     var i = new AwaitInteractionRecord(
-                        n.path("tenantId").asText(), n.path("executionId").asText(), n.path("stepId").asText(),
-                        n.path("stepIndex").asInt(), n.path("outputType").asText(), n.path("interactionId").asText(),
+                        n.path("tenantId").asString(), n.path("executionId").asString(), n.path("stepId").asString(),
+                        n.path("stepIndex").asInt(), n.path("outputType").asString(), n.path("interactionId").asString(),
                         optString(n, "correlationId").orElse(null), optString(n, "causationId").orElse(null),
                         optString(n, "idempotencyKey").orElse(null), n.path("version").asLong(),
-                        AwaitInteractionStatus.valueOf(n.path("status").asText()),
+                        AwaitInteractionStatus.valueOf(n.path("status").asString()),
                         decodePayload(codec, n.get("requestPayload")).orElse(null),
                         decodePayload(codec, n.get("responsePayload")).orElse(null),
                         optString(n, "unitId").orElse(null),

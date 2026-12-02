@@ -1,7 +1,7 @@
 package org.pipelineframework.awsproof;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.pipelineframework.aws.durable.AwsDurableInputDecoder;
@@ -21,7 +21,7 @@ final class ProofPipelineInputDecoder implements AwsDurableInputDecoder {
         try {
             return java.util.Optional.ofNullable(mapper.readValue(inputJson, ProofPipelineInput.class))
                 .orElseThrow(() -> new IllegalArgumentException("inputJson must contain a valid proof pipeline input"));
-        } catch (JsonProcessingException malformed) {
+        } catch (JacksonException malformed) {
             throw new IllegalArgumentException("inputJson must contain a valid proof pipeline input", malformed);
         }
     }

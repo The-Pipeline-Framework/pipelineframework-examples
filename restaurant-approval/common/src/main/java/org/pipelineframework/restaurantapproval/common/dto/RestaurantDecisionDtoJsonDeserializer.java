@@ -1,19 +1,18 @@
 package org.pipelineframework.restaurantapproval.common.dto;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.JsonDeserializer;
-import com.fasterxml.jackson.databind.JsonNode;
-import java.io.IOException;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DatabindException;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ValueDeserializer;
 import java.time.Instant;
 import java.util.UUID;
 
-public final class RestaurantDecisionDtoJsonDeserializer extends JsonDeserializer<RestaurantDecisionDto> {
+public final class RestaurantDecisionDtoJsonDeserializer extends ValueDeserializer<RestaurantDecisionDto> {
 
   @Override
-  public RestaurantDecisionDto deserialize(JsonParser parser, DeserializationContext context)
-      throws IOException {
-    JsonNode node = parser.getCodec().readTree(parser);
+  public RestaurantDecisionDto deserialize(JsonParser parser, DeserializationContext context) {
+    JsonNode node = context.readTree(parser);
     String type = resolveType(node);
     if ("accepted".equals(type)) {
       JsonNode payload = node.has("accepted") ? node.get("accepted") : node;
@@ -30,11 +29,11 @@ public final class RestaurantDecisionDtoJsonDeserializer extends JsonDeserialize
           text(payload, "note"),
           text(payload, "declineReason"));
     }
-    throw new IOException("Unsupported RestaurantDecisionDto type: " + type);
+    throw DatabindException.from(parser, "Unsupported RestaurantDecisionDto type: " + type);
   }
 
   private String resolveType(JsonNode node) {
-    String type = node.path("type").asText(null);
+    String type = node.path("type").asString(null);
     if (type != null && !type.isBlank()) {
       return type;
     }
@@ -62,6 +61,6 @@ public final class RestaurantDecisionDtoJsonDeserializer extends JsonDeserialize
 
   private static String text(JsonNode node, String fieldName) {
     JsonNode value = node.get(fieldName);
-    return value == null || value.isNull() ? null : value.asText();
+    return value == null || value.isNull() ? null : value.asString("");
   }
 }

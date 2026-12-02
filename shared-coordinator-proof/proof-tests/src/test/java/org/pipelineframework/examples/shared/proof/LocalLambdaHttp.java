@@ -1,6 +1,6 @@
 package org.pipelineframework.examples.shared.proof;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -21,7 +21,7 @@ public final class LocalLambdaHttp {
         var handler = handlerType.getConstructor().newInstance();
         var invoke = handlerType.getMethod("handleRequest", InputStream.class, OutputStream.class,
             Class.forName("com.amazonaws.services.lambda.runtime.Context"));
-        var json = new ObjectMapper();
+        var json = tools.jackson.databind.json.JsonMapper.builder().build();
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", Integer.parseInt(arguments[0])), 0);
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.createContext("/", exchange -> {
@@ -42,10 +42,10 @@ public final class LocalLambdaHttp {
                 invoke.invoke(handler, new ByteArrayInputStream(json.writeValueAsBytes(event)), response, null);
                 var result = json.readTree(response.toByteArray());
                 result.path("headers").properties().forEach(header ->
-                    exchange.getResponseHeaders().set(header.getKey(), header.getValue().asText()));
+                    exchange.getResponseHeaders().set(header.getKey(), header.getValue().asString()));
                 byte[] body = result.path("isBase64Encoded").asBoolean(false)
-                    ? Base64.getDecoder().decode(result.path("body").asText())
-                    : result.path("body").asText().getBytes(StandardCharsets.UTF_8);
+                    ? Base64.getDecoder().decode(result.path("body").asString())
+                    : result.path("body").asString().getBytes(StandardCharsets.UTF_8);
                 exchange.sendResponseHeaders(result.path("statusCode").asInt(), body.length == 0 ? -1 : body.length);
                 exchange.getResponseBody().write(body);
             } catch (Exception failure) {

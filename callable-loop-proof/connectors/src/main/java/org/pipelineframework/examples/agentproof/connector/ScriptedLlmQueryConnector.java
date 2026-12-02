@@ -5,8 +5,8 @@ import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
@@ -61,7 +61,7 @@ public class ScriptedLlmQueryConnector extends LlmQueryConnectorProvider {
         public CompletionStage<LlmDecision> decide(LlmTurnRequest request) {
             try {
                 JsonNode state = JSON.readTree(request.applicationStateJson());
-                String phase = state.path("phase").asText();
+                String phase = state.path("phase").asString();
                 recorder.recordInference(
                     phase, request.structuredOutputSchema(), request.applicationStateJson());
                 return CompletableFuture.completedFuture(new LlmDecision(decision(phase)));

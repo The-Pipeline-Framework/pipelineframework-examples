@@ -7,8 +7,8 @@ import java.util.Optional;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import org.pipelineframework.aws.durable.model.AwsDurableCallbackBinding;
 import org.pipelineframework.aws.durable.model.AwsDurableCallbackSignal;
 import software.amazon.awssdk.core.SdkBytes;
@@ -36,7 +36,7 @@ class ProofDurableCallbackClient {
                 .callbackId(binding.providerCallbackId())
                 .result(SdkBytes.fromUtf8String(mapper.writeValueAsString(signal)))
                 .build());
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("proof callback signal could not be serialized", exception);
         }
     }

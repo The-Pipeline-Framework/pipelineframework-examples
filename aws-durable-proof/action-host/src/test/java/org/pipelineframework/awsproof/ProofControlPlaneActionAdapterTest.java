@@ -80,7 +80,7 @@ class ProofControlPlaneActionAdapterTest {
         return new ProofControlPlaneActionAdapter(
             new org.pipelineframework.aws.durable.AwsDurableControlPlaneActions(
                 controlPlane, mock(org.pipelineframework.aws.durable.AwsDurableCallbackBindingRepository.class),
-                input -> input, new com.fasterxml.jackson.databind.ObjectMapper(),
+                input -> input, tools.jackson.databind.json.JsonMapper.builder().build(),
                 java.time.Duration.ofSeconds(5), java.time.Duration.ofDays(1)),
             mock(ProofFaultInjector.class), mock(ProofReleaseCatalog.class));
     }

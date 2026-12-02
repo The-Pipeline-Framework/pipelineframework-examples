@@ -232,7 +232,7 @@ class OpenApiCapabilityProofIT {
     private static void assertJsonEquals(String expected, String actual) {
         try {
             assertEquals(PipelineJson.mapper().readTree(expected), PipelineJson.mapper().readTree(actual));
-        } catch (java.io.IOException failure) {
+        } catch (tools.jackson.core.JacksonException failure) {
             throw new AssertionError("HTTP proof emitted invalid JSON", failure);
         }
     }

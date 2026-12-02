@@ -6,8 +6,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.stream.Collectors;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
@@ -53,8 +53,8 @@ public class ProofRagLlmConnector extends LlmQueryConnectorProvider {
         public CompletionStage<LlmDecision> decide(LlmTurnRequest request) {
             try {
                 JsonNode context = JSON.readTree(request.applicationStateJson());
-                String questionId = context.path("questionId").asText();
-                String question = context.path("question").asText();
+                String questionId = context.path("questionId").asString();
+                String question = context.path("question").asString();
                 String passages = java.util.stream.StreamSupport.stream(context.path("passages").spliterator(), false)
                     .map(JsonNode::asText).collect(Collectors.joining(" | "));
                 String answer = passages.isBlank() ? "No matching context for: " + question : passages;

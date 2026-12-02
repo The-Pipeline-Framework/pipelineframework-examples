@@ -19,7 +19,7 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
 import com.amazonaws.services.lambda.runtime.events.SQSBatchResponse;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.pipelineframework.aws.durable.AwsDurableWorkItemHandler;
 import org.pipelineframework.orchestrator.ExecutionWorkItem;
 import org.pipelineframework.orchestrator.ExecutionStatus;
@@ -61,13 +61,13 @@ public final class WorkDeliveryFaultHandler implements RequestHandler<SQSEvent, 
         var record = event.getRecords().get(0);
         ExecutionWorkItem work;
         try {
-            var json = new ObjectMapper().readTree(record.getBody());
-            if (!json.isObject() || json.size() != 2 || !json.path("tenantId").isTextual()
-                || !json.path("executionId").isTextual() || json.path("tenantId").asText().isBlank()
-                || json.path("executionId").asText().isBlank()) {
+            var json = tools.jackson.databind.json.JsonMapper.builder().build().readTree(record.getBody());
+            if (!json.isObject() || json.size() != 2 || !json.path("tenantId").isString()
+                || !json.path("executionId").isString() || json.path("tenantId").asString().isBlank()
+                || json.path("executionId").asString().isBlank()) {
                 return delegate.handleRequest(event, context);
             }
-            work = new ExecutionWorkItem(json.path("tenantId").asText(), json.path("executionId").asText());
+            work = new ExecutionWorkItem(json.path("tenantId").asString(), json.path("executionId").asString());
         } catch (Exception malformed) {
             return delegate.handleRequest(event, context);
         }

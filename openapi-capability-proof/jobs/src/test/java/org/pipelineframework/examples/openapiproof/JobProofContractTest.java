@@ -23,7 +23,7 @@ class JobProofContractTest {
         var mapper = org.pipelineframework.config.pipeline.PipelineJson.mapper();
         assertTrue(mapper.readValue("{\"jobId\":\"j1\",\"accepted\":true}",
             org.pipelineframework.examples.agentproof.domain.JobAccepted.class).accepted());
-        assertThrows(com.fasterxml.jackson.core.JsonProcessingException.class,
+        assertThrows(tools.jackson.core.JacksonException.class,
             () -> mapper.readValue("{\"jobId\":\"j1\",\"accepted\":false}",
                 org.pipelineframework.examples.agentproof.domain.JobAccepted.class));
     }

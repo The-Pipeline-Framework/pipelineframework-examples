@@ -1,7 +1,7 @@
 package org.pipelineframework.examples.shared.proof;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.net.ServerSocket;
 import java.net.URI;
 import java.net.http.*;
@@ -18,7 +18,7 @@ import static org.pipelineframework.examples.shared.proof.PackagedBootstrapIT.*;
 
 /** Complete real-process proof; never substitutes a fixture engine or silently skips persistence. */
 class PackagedExecutionRecoveryIT {
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
     private static final String ADMIN = "local-proof-admin";
     private static final String SHARED_KEY = "same-client-key";
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
@@ -62,13 +62,13 @@ class PackagedExecutionRecoveryIT {
                     assertEquals(app.equals("b") ? 4 : 3, order.path("order").size());
                     assertEquals(order.path("order").size(), order.path("stepBoundaries").size());
                     for (int index = 0; index < order.path("order").size(); index++) {
-                        assertEquals(order.path("order").get(index).asText(), order.path("stepBoundaries").get(index).path("stepClass").asText());
+                        assertEquals(order.path("order").get(index).asString(), order.path("stepBoundaries").get(index).path("stepClass").asString());
                     }
                     if (!app.equals("b")) {
                         String[][] edges = {{"Request", "Pending"}, {"Pending", "Approved"}, {"Approved", "Receipt"}};
                         for (int index = 0; index < edges.length; index++) {
-                            assertEquals(edges[index][0], order.path("stepBoundaries").get(index).path("inputTypeId").asText());
-                            assertEquals(edges[index][1], order.path("stepBoundaries").get(index).path("outputTypeId").asText());
+                            assertEquals(edges[index][0], order.path("stepBoundaries").get(index).path("inputTypeId").asString());
+                            assertEquals(edges[index][1], order.path("stepBoundaries").get(index).path("outputTypeId").asString());
                         }
                     }
                     jar.stream().filter(e -> e.getName().endsWith(".class")).map(e -> e.getName().replace('/', '.').replaceFirst("\\.class$", "")).forEach(forbiddenClasses::add);
@@ -93,8 +93,8 @@ class PackagedExecutionRecoveryIT {
                 var worker = start(module, workerConfig, evidence.resolve(app + ".log")); workers.put(app, worker);
                 awaitStatus(worker, RestTransitionWorkerProtocol.CAPABILITIES_PATH, null, 401);
                 String endpoint = "http://127.0.0.1:" + worker.port();
-                String tenant = tenant(app); String pipeline = contract.path("pipelineId").asText();
-                String contractVersion = contract.path("contractVersion").asText();
+                String tenant = tenant(app); String pipeline = contract.path("pipelineId").asString();
+                String contractVersion = contract.path("contractVersion").asString();
                 String prefix = "pipeline.orchestrator.worker.targets." + app + ".";
                 var target = Map.of("tenant-id", tenant, "pipeline-id", pipeline, "contract-version", contractVersion,
                     "release-version", "release-" + app, "worker-id", "worker-" + app, "endpoint", endpoint,
@@ -137,7 +137,7 @@ class PackagedExecutionRecoveryIT {
                 assertEquals(409, workerRegistration("a2", workers.get("a2"), contracts.get("a2"), archives.get("a2")).statusCode());
             }
             assertEquals(401, request("GET", pendingPath("tenant-a"), null, secret("a1")).statusCode());
-            assertEquals(401, request("GET", "/tpf/admin/tenants/tenant-a/pipelines/" + contracts.get("a1").path("pipelineId").asText()
+            assertEquals(401, request("GET", "/tpf/admin/tenants/tenant-a/pipelines/" + contracts.get("a1").path("pipelineId").asString()
                 + "/workers", null, secret("a1")).statusCode());
             String a1 = submit("a1", contracts.get("a1"), Map.of("requestId", "expense-1", "amount", 10));
             String b = submit("b", contracts.get("b"), Map.of("parcelId", "parcel-1", "weight", 4));
@@ -152,10 +152,10 @@ class PackagedExecutionRecoveryIT {
             workers.get("a1").close();
             awaitState("tenant-a", a1, "WAITING_EXTERNAL");
             assertEquals(interactionA1.path("interactionId"), pending("tenant-a", a1).path("interactionId"));
-            var metadata = request("GET", "/tpf/admin/tenants/tenant-a/pipelines/" + contracts.get("a1").path("pipelineId").asText()
+            var metadata = request("GET", "/tpf/admin/tenants/tenant-a/pipelines/" + contracts.get("a1").path("pipelineId").asString()
                 + "/releases/release-a1", null, ADMIN);
             assertEquals(200, metadata.statusCode(), metadata.body());
-            assertEquals("release-a1", JSON.readTree(metadata.body()).path("releaseVersion").asText());
+            assertEquals("release-a1", JSON.readTree(metadata.body()).path("releaseVersion").asString());
 
             assertTrue(pendingList("tenant-b").isEmpty(), "Tenant B must not observe A1 interactions");
             assertEquals(404, request("GET", executionPath("tenant-b", a1), null, ADMIN).statusCode());
@@ -163,10 +163,10 @@ class PackagedExecutionRecoveryIT {
             var malformed = submitBody(contracts.get("b"), Map.of("parcelId", "bad", "weight", "not-an-integer"), "malformed");
             var malformedResponse = request("POST", executionsPath("tenant-b"), malformed, ADMIN);
             if (malformedResponse.statusCode() == 200) {
-                String id = JSON.readTree(malformedResponse.body()).path("executionId").asText();
+                String id = JSON.readTree(malformedResponse.body()).path("executionId").asString();
                 awaitState("tenant-b", id, "FAILED");
                 JsonNode failed = JSON.readTree(request("GET", executionPath("tenant-b", id), null, ADMIN).body());
-                String reason = failed.path("errorMessage").asText().toLowerCase(java.util.Locale.ROOT);
+                String reason = failed.path("errorMessage").asString().toLowerCase(java.util.Locale.ROOT);
                 assertTrue(reason.contains("canonical") || reason.contains("weight") || reason.contains("integer"), failed.toString());
             } else assertEquals(400, malformedResponse.statusCode(), malformedResponse.body());
             coordinator.close(); coordinator = null;
@@ -194,7 +194,7 @@ class PackagedExecutionRecoveryIT {
                 awaitState("tenant-a", rolledBack, "WAITING_EXTERNAL");
                 complete(pending("tenant-a", rolledBack), contracts.get("a1"));
                 awaitState("tenant-a", rolledBack, "SUCCEEDED");
-                assertEquals("A1", result("tenant-a", rolledBack).path("revision").asText());
+                assertEquals("A1", result("tenant-a", rolledBack).path("revision").asString());
             }
             complete(pending("tenant-a", a2), contracts.get("a2"));
             awaitState("tenant-a", a2, "SUCCEEDED");
@@ -205,7 +205,7 @@ class PackagedExecutionRecoveryIT {
             for (var proof : Map.of("a1", resultA1, "a2", resultA2, "b", resultB).entrySet()) {
                 Path release = root.resolve("application-" + proof.getKey()).resolve("target/pipeline-release.json");
                 var expected = JSON.readTree(release.toFile()).path("deployment").path("check")
-                    .path("expectedResult").path("payload").asText();
+                    .path("expectedResult").path("payload").asString();
                 assertEquals(JSON.readTree(expected), proof.getValue(), proof.getKey());
             }
             if (refreshable) {
@@ -218,13 +218,13 @@ class PackagedExecutionRecoveryIT {
                 var next = request("POST", executionsPath("tenant-b"),
                     submitBody(contracts.get("b"), Map.of("parcelId", "parcel-2", "weight", 4), "post-retirement"), ADMIN);
                 assertEquals(200, next.statusCode(), next.body());
-                awaitState("tenant-b", JSON.readTree(next.body()).path("executionId").asText(), "SUCCEEDED");
+                awaitState("tenant-b", JSON.readTree(next.body()).path("executionId").asString(), "SUCCEEDED");
                 String afterRemoval = submit("a2", contracts.get("a2"),
                     Map.of("requestId", "expense-after-drain", "amount", 40), "post-retirement");
                 awaitState("tenant-a", afterRemoval, "WAITING_EXTERNAL");
                 complete(pending("tenant-a", afterRemoval), contracts.get("a2"));
                 awaitState("tenant-a", afterRemoval, "SUCCEEDED");
-                assertEquals("A2", result("tenant-a", afterRemoval).path("revision").asText());
+                assertEquals("A2", result("tenant-a", afterRemoval).path("revision").asString());
             }
             inventory.put("coordinator", inventory(root.resolve("coordinator")));
             inventory.put("phase", "PACKAGED_EXECUTION_RECOVERY_SCENARIO_PASSED");
@@ -259,7 +259,7 @@ class PackagedExecutionRecoveryIT {
     }
 
     private static Map<String, Object> activation(String app, JsonNode contract, String expected, String operationKey) {
-        return Map.of("tenantId", tenant(app), "pipelineId", contract.path("pipelineId").asText(), "releaseVersion", "release-" + app,
+        return Map.of("tenantId", tenant(app), "pipelineId", contract.path("pipelineId").asString(), "releaseVersion", "release-" + app,
             "expectedReleaseVersion", expected, "operationKey", operationKey, "activatedAtEpochMs", System.currentTimeMillis());
     }
     private static void publishRoutes(Path file, Map<String, String> routes, Set<String> included) throws Exception {
@@ -283,8 +283,8 @@ class PackagedExecutionRecoveryIT {
 
     private HttpResponse<String> workerRegistration(String app, RunningPackage worker, JsonNode contract, Path archive)
         throws Exception {
-        String path = "/tpf/admin/tenants/" + tenant(app) + "/pipelines/" + contract.path("pipelineId").asText() + "/workers/register";
-        return request("POST", path, Map.of("contractVersion", contract.path("contractVersion").asText(),
+        String path = "/tpf/admin/tenants/" + tenant(app) + "/pipelines/" + contract.path("pipelineId").asString() + "/workers/register";
+        return request("POST", path, Map.of("contractVersion", contract.path("contractVersion").asString(),
             "releaseVersion", "release-" + app, "workerId", "worker-" + app, "protocol", "rest",
             "endpoint", "http://127.0.0.1:" + worker.port(), "artifactId", "worker-" + app,
             "artifactDigest", "sha256:" + digest(archive)), ADMIN);
@@ -296,20 +296,20 @@ class PackagedExecutionRecoveryIT {
     private String submit(String app, JsonNode contract, Map<String, Object> input, String clientKey) throws Exception {
         var response = request("POST", executionsPath(tenant(app)), submitBody(contract, input, clientKey), ADMIN);
         assertEquals(200, response.statusCode(), response.body());
-        String id = JSON.readTree(response.body()).path("executionId").asText(); assertFalse(id.isBlank(), response.body()); return id;
+        String id = JSON.readTree(response.body()).path("executionId").asString(); assertFalse(id.isBlank(), response.body()); return id;
     }
     private static Map<String, Object> submitBody(JsonNode contract, Map<String, Object> input, String key) throws Exception {
-        return Map.of("pipelineId", contract.path("pipelineId").asText(), "inputShape", "UNI",
+        return Map.of("pipelineId", contract.path("pipelineId").asString(), "inputShape", "UNI",
             "inputPayload", canonical(contract, "Request", input), "idempotencyKey", key, "outputStreaming", false);
     }
     private static SerializedTransitionPayload canonical(JsonNode contract, String type, Map<String, Object> value) throws Exception {
-        var typed = new TypedDurablePayload(type, contract.path("canonicalTypes").path(type).path("definitionFingerprint").asText(),
-            contract.path("canonicalCatalogFingerprint").asText(), JsonDurablePayloadCodec.ENCODING, 1, JSON.writeValueAsBytes(value));
+        var typed = new TypedDurablePayload(type, contract.path("canonicalTypes").path(type).path("definitionFingerprint").asString(),
+            contract.path("canonicalCatalogFingerprint").asString(), JsonDurablePayloadCodec.ENCODING, 1, JSON.writeValueAsBytes(value));
         return new JsonTransitionPayloadCodec().encode(typed);
     }
     private void complete(JsonNode interaction, JsonNode contract) throws Exception {
         var response = request("POST", "/tpf/control-plane/tenants/tenant-a/interactions/complete",
-            Map.of("interactionId", interaction.path("interactionId").asText(), "idempotencyKey", "complete-" + interaction.path("interactionId").asText(),
+            Map.of("interactionId", interaction.path("interactionId").asString(), "idempotencyKey", "complete-" + interaction.path("interactionId").asString(),
                 "actor", "proof", "responsePayload", canonical(contract, "ApprovalReply", Map.of("approved", true))), ADMIN);
         assertEquals(200, response.statusCode(), response.body());
     }
@@ -320,7 +320,7 @@ class PackagedExecutionRecoveryIT {
     private JsonNode pending(String tenant, String execution) throws Exception {
         long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
         do {
-            for (JsonNode item : pendingList(tenant)) if (execution.equals(item.path("executionId").asText())) return item;
+            for (JsonNode item : pendingList(tenant)) if (execution.equals(item.path("executionId").asString())) return item;
             Thread.sleep(100);
         } while (System.nanoTime() < end);
         throw new AssertionError("No retained Await interaction for " + execution);
@@ -329,8 +329,8 @@ class PackagedExecutionRecoveryIT {
         var response = request("GET", executionPath(tenant, execution) + "/result", null, ADMIN);
         assertEquals(200, response.statusCode(), response.body());
         JsonNode frame = JSON.readTree(response.body()).path("resultPayload");
-        Object value = new JsonTransitionPayloadCodec().decode(new SerializedTransitionPayload(frame.path("payloadTypeId").asText(),
-            frame.path("payloadEncoding").asText(), frame.path("payload").asText()));
+        Object value = new JsonTransitionPayloadCodec().decode(new SerializedTransitionPayload(frame.path("payloadTypeId").asString(),
+            frame.path("payloadEncoding").asString(), frame.path("payload").asString()));
         var typed = TypedDurablePayload.fromDurableValue(value).orElseThrow();
         return JSON.readTree(typed.payload());
     }
@@ -339,7 +339,7 @@ class PackagedExecutionRecoveryIT {
         do {
             var response = request("GET", executionPath(tenant, execution), null, ADMIN);
             assertEquals(200, response.statusCode(), response.body()); last = response.body();
-            String status = JSON.readTree(last).path("status").asText();
+            String status = JSON.readTree(last).path("status").asString();
             if (expected.equals(status)) return;
             assertFalse(Set.of("FAILED", "CANCELLED", "EXPIRED").contains(status), last);
             Thread.sleep(100);

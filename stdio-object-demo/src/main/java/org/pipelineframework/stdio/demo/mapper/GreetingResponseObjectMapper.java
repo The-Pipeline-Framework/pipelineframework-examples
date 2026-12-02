@@ -1,7 +1,7 @@
 package org.pipelineframework.stdio.demo.mapper;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Map;
 
@@ -11,7 +11,7 @@ import org.pipelineframework.stdio.demo.common.domain.GreetingResponse;
 
 /** Renders terminal typed output as a single JSON object for stdout. */
 public final class GreetingResponseObjectMapper implements ObjectPublishMapper<GreetingResponse> {
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
 
     @Override
     public String groupKey(GreetingResponse item) {
@@ -26,7 +26,7 @@ public final class GreetingResponseObjectMapper implements ObjectPublishMapper<G
         GreetingResponse response = items.getFirst();
         try {
             return new ObjectPayload(JSON.writeValueAsBytes(Map.of("greetings", response.greetings())), "application/json", Map.of("records", "1"));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Unable to serialize greeting response", e);
         }
     }

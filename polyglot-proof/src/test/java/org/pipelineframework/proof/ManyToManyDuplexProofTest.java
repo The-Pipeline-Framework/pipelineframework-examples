@@ -5,7 +5,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.pipelineframework.PolyglotProofHarness;
@@ -93,11 +93,11 @@ class ManyToManyDuplexProofTest {
         assertEquals(nodeRes.okCanonicalJson(), pyRes.okCanonicalJson(),
             "Node and Python must produce byte-identical DuplexSettlementSummary JSON");
         JsonNode summary = PolyglotProofHarness.JSON.readTree(nodeRes.okCanonicalJson());
-        assertEquals("9007199254740994", summary.path("batchSeq").asText());
+        assertEquals("9007199254740994", summary.path("batchSeq").asString());
         assertEquals(2, summary.path("lineCount").asInt());
-        assertEquals("9007199254740995", summary.path("maxLineSeq").asText());
+        assertEquals("9007199254740995", summary.path("maxLineSeq").asString());
         // (123456.789012 + 1.50) + (10.25 + 1.50) = 123470.039012
-        assertEquals("123470.039012", summary.path("grandTotal").asText());
+        assertEquals("123470.039012", summary.path("grandTotal").asString());
 
         // 2. Portable BUSINESS_REJECTION raised inside the MANY_TO_MANY step fails terminally with 0 retries
         assertEquals(ExecutionStatus.FAILED, nodeRes.rejected().status());
@@ -116,9 +116,9 @@ class ManyToManyDuplexProofTest {
         assertEquals(ExecutionStatus.SUCCEEDED, pyRes.retryAfter().status());
         assertEquals(nodeRes.retryCanonicalJson(), pyRes.retryCanonicalJson());
         JsonNode retrySummary = PolyglotProofHarness.JSON.readTree(nodeRes.retryCanonicalJson());
-        assertEquals("201", retrySummary.path("batchSeq").asText());
+        assertEquals("201", retrySummary.path("batchSeq").asString());
         assertEquals(1, retrySummary.path("lineCount").asInt());
-        assertEquals("202", retrySummary.path("maxLineSeq").asText());
+        assertEquals("202", retrySummary.path("maxLineSeq").asString());
         assertEquals(0, new java.math.BigDecimal("9").compareTo(retrySummary.path("grandTotal").decimalValue()));
 
         if (PolyglotHostProcess.isPhpAvailable() || "true".equalsIgnoreCase(System.getenv("CI"))) {

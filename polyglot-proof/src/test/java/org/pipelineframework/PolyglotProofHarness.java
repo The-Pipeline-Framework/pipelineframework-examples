@@ -28,10 +28,10 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import javax.net.ssl.SSLContext;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.smallrye.mutiny.Uni;
 import org.pipelineframework.awaitable.AwaitCompletionCommand;
 import org.pipelineframework.awaitable.AwaitCoordinator;
@@ -143,8 +143,9 @@ import org.pipelineframework.type.CanonicalTypeCatalogue;
  */
 public final class PolyglotProofHarness implements AutoCloseable {
 
-    public static final ObjectMapper JSON = PipelineJson.mapper().copy()
-        .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
+    public static final ObjectMapper JSON = PipelineJson.rebuild()
+        .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+        .build();
     private static final Duration TIMEOUT = Duration.ofSeconds(15);
     private static final Duration STEP_TIMEOUT = Duration.ofSeconds(10);
     // Mutiny's global worker pool threads inherit the TCCL active when each thread is spawned.
@@ -223,13 +224,13 @@ public final class PolyglotProofHarness implements AutoCloseable {
         this.contract = JSON.readValue(contractJson, PipelineContractDescriptor.class);
 
         JsonNode contractTree = JSON.readTree(contractJson);
-        this.catalogFingerprint = contractTree.path("canonicalCatalogFingerprint").asText();
+        this.catalogFingerprint = contractTree.path("canonicalCatalogFingerprint").asString();
         Map<String, Map<String, Object>> canonicalTypesMap = JSON.convertValue(
             contractTree.path("canonicalTypes"), new TypeReference<>() { });
         this.catalogue = CanonicalTypeCatalogue.fromCanonicalTypes(canonicalTypesMap);
         Map<String, String> fps = new LinkedHashMap<>();
-        contractTree.path("canonicalTypes").fields().forEachRemaining(entry ->
-            fps.put(entry.getKey(), entry.getValue().path("definitionFingerprint").asText()));
+        contractTree.path("canonicalTypes").properties().forEach(entry ->
+            fps.put(entry.getKey(), entry.getValue().path("definitionFingerprint").asString()));
         this.definitionFingerprints = Map.copyOf(fps);
 
         PipelineOrchestratorConfig config = orchestratorConfig(contract.pipelineId(), maxRetries);
@@ -868,11 +869,11 @@ public final class PolyglotProofHarness implements AutoCloseable {
                         return new TypedDurablePayload(outputType, outputFp, catalogFp,
                             JsonDurablePayloadCodec.ENCODING, JsonDurablePayloadCodec.ENCODING_VERSION,
                             JSON.writeValueAsBytes(out));
-                    } catch (IOException e) {
+                    } catch (tools.jackson.core.JacksonException e) {
                         throw new IllegalStateException(e);
                     }
                 });
-            } catch (IOException e) {
+            } catch (tools.jackson.core.JacksonException e) {
                 return Uni.createFrom().failure(e);
             }
         }
@@ -908,7 +909,7 @@ public final class PolyglotProofHarness implements AutoCloseable {
                         return new TypedDurablePayload(outputType, outputFp, catalogFp,
                             JsonDurablePayloadCodec.ENCODING, JsonDurablePayloadCodec.ENCODING_VERSION,
                             JSON.writeValueAsBytes(out));
-                    } catch (IOException e) {
+                    } catch (tools.jackson.core.JacksonException e) {
                         throw new IllegalStateException(e);
                     }
                 });
