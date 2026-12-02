@@ -6,6 +6,6 @@
  <name>Authored conformance domain and REST representation</name>
  <dependencies>
   <dependency><groupId>org.pipelineframework</groupId><artifactId>pipelineframework-api</artifactId></dependency>
-  <dependency><groupId>jakarta.enterprise</groupId><artifactId>jakarta.enterprise.cdi-api</artifactId><scope>provided</scope></dependency>
+  <dependency><groupId>jakarta.cdi</groupId><artifactId>jakarta.cdi-api</artifactId><scope>provided</scope></dependency>
  </dependencies>
 </project>

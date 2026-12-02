@@ -35,7 +35,7 @@ class PackagedScaffoldIsolationIT {
        evidence.resolve(app + ".json").toString());
    assertTrue(Files.readString(evidence.resolve(app + ".json")).contains(app.toUpperCase()));
   }
-  var json = new com.fasterxml.jackson.databind.ObjectMapper();
+  var json = tools.jackson.databind.json.JsonMapper.builder().build();
   var a1 = json.readTree(evidence.resolve("a1.json").toFile()).path("contract");
   var a2 = json.readTree(evidence.resolve("a2.json").toFile()).path("contract");
   var b = json.readTree(evidence.resolve("b.json").toFile()).path("contract");
@@ -43,13 +43,13 @@ class PackagedScaffoldIsolationIT {
   assertNotEquals(a1.path("pipelineId"), b.path("pipelineId"));
   assertEquals(2, a1.path("steps").size());
   assertEquals(4, b.path("steps").size());
-  assertFalse(a1.path("canonicalCatalogFingerprint").asText().isBlank());
+  assertFalse(a1.path("canonicalCatalogFingerprint").asString().isBlank());
   assertNotEquals(a1.path("canonicalTypes").path("Request"), b.path("canonicalTypes").path("Request"));
-  assertEquals("Prepare", a1.path("steps").get(0).path("authoredName").asText());
-  assertEquals("Validate", b.path("steps").get(0).path("authoredName").asText());
-  assertEquals("Prepare", b.path("steps").get(1).path("authoredName").asText());
-  assertEquals("Finish", a1.path("steps").get(1).path("authoredName").asText());
-  assertEquals("Finish", b.path("steps").get(3).path("authoredName").asText());
+  assertEquals("Prepare", a1.path("steps").get(0).path("authoredName").asString());
+  assertEquals("Validate", b.path("steps").get(0).path("authoredName").asString());
+  assertEquals("Prepare", b.path("steps").get(1).path("authoredName").asString());
+  assertEquals("Finish", a1.path("steps").get(1).path("authoredName").asString());
+  assertEquals("Finish", b.path("steps").get(3).path("authoredName").asString());
   Path forbiddenResources = evidence.resolve("forbidden-resources.txt"); Files.write(forbiddenResources, resources);
   Path classes = evidence.resolve("forbidden-classes.txt"); Files.write(classes, forbidden);
   fork(root.resolve("coordinator"), "org.pipelineframework.examples.shared.coordinator.PackagedCoordinatorProbe",

@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.common.http.TestHTTPResource;
 import io.quarkus.test.junit.QuarkusTest;
@@ -44,7 +44,7 @@ class GeneratedOwnedPayloadHttpTest {
             assertEquals(200, uploaded.statusCode(), uploaded.body());
             var reference = mapper.readTree(uploaded.body()).get("payload_ref");
             assertEquals(payload.length, reference.get("sizeBytes").asLong());
-            assertEquals("application/pdf", reference.get("contentType").asText());
+            assertEquals("application/pdf", reference.get("contentType").asString());
             assertTrue(reference.hasNonNull("connectorOrigin"));
 
             HttpResponse<String> admitted = client.send(ownedRequest("/test/owned-payload/admit")
@@ -81,7 +81,7 @@ class GeneratedOwnedPayloadHttpTest {
             assertEquals(403, missingOwner.statusCode());
 
             ObjectNode forged = ((ObjectNode) reference.deepCopy());
-            forged.put("key", reference.get("key").asText() + "-forged");
+            forged.put("key", reference.get("key").asString() + "-forged");
             HttpResponse<String> rejected = client.send(ownedRequest("/tpf/payloads/receipt/download")
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(forged.toString())).build(),

@@ -3,8 +3,8 @@ package org.pipelineframework.awsproof;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import org.pipelineframework.aws.durable.model.AwsDurableExecutionInput;
 import org.pipelineframework.aws.durable.model.AwsDurableExecutionNames;
 import org.pipelineframework.aws.durable.model.AwsDurableStartResponse;
@@ -36,7 +36,7 @@ final class ProofDurableExecutionStarter {
             return new AwsDurableStartResponse(executionName, response.statusCode());
         } catch (DurableExecutionAlreadyStartedException duplicate) {
             return new AwsDurableStartResponse(executionName, 202);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("proof execution input could not be serialized", exception);
         }
     }

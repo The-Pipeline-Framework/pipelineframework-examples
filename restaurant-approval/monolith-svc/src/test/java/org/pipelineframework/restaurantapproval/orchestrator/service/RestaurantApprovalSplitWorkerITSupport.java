@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import io.restassured.specification.RequestSpecification;
@@ -52,7 +52,7 @@ abstract class RestaurantApprovalSplitWorkerITSupport {
 
     private static final Duration STARTUP_TIMEOUT = Duration.ofSeconds(60);
     private static final Duration POLL_TIMEOUT = Duration.ofSeconds(60);
-    private static final ObjectMapper JSON = new ObjectMapper().findAndRegisterModules();
+    private static final ObjectMapper JSON = tools.jackson.databind.json.JsonMapper.builder().findAndAddModules().build();
 
     private final List<Process> processes = new ArrayList<>();
 
@@ -84,9 +84,9 @@ abstract class RestaurantApprovalSplitWorkerITSupport {
         String workerEndpoint) throws IOException {
         Path releaseJar = locateReleaseArtifact();
         JsonNode contract = readPipelineContract(releaseJar);
-        String contractVersion = contract.path("contractVersion").asText();
+        String contractVersion = contract.path("contractVersion").asString();
         List<String> stepIds = new ArrayList<>();
-        contract.path("steps").forEach(step -> stepIds.add(step.path("authoredName").asText()));
+        contract.path("steps").forEach(step -> stepIds.add(step.path("authoredName").asString()));
         List<String> capabilities = new ArrayList<>();
         JsonNode contractCapabilities = contract.path("capabilities");
         if (contractCapabilities.path("localTransitionExecution").asBoolean()) {
@@ -94,8 +94,8 @@ abstract class RestaurantApprovalSplitWorkerITSupport {
         }
         contractCapabilities.path("transitionWorkerProtocols")
             .forEach(protocol -> {
-                if (!capabilities.contains(protocol.asText())) {
-                    capabilities.add(protocol.asText());
+                if (!capabilities.contains(protocol.asString())) {
+                    capabilities.add(protocol.asString());
                 }
             });
         Path releaseDescriptor = Files.createTempFile("restaurant-pipeline-release-", ".json");
@@ -554,7 +554,7 @@ abstract class RestaurantApprovalSplitWorkerITSupport {
                 return false;
             }
             try (var stream = jar.getInputStream(entry)) {
-                return PIPELINE_ID.equals(JSON.readTree(stream).path("pipelineId").asText());
+                return PIPELINE_ID.equals(JSON.readTree(stream).path("pipelineId").asString());
             }
         } catch (Exception ignored) {
             return false;
@@ -623,7 +623,7 @@ abstract class RestaurantApprovalSplitWorkerITSupport {
                 "payloadTypeId", payload.getClass().getName(),
                 "payloadEncoding", PAYLOAD_ENCODING,
                 "payload", JSON.writeValueAsString(payload));
-        } catch (IOException e) {
+        } catch (tools.jackson.core.JacksonException e) {
             throw new IllegalStateException("Failed encoding hosted control-plane test payload", e);
         }
     }

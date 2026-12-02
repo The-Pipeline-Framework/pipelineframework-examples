@@ -1,7 +1,7 @@
 package org.pipelineframework.restaurantapproval.orchestrator.compat;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.container.ContainerRequestContext;
@@ -19,7 +19,7 @@ public class LegacyDecisionCompletionFilter {
     byte[] original = request.getEntityStream().readAllBytes();
     final JsonNode body;
     try { body = PipelineJson.mapper().readTree(original); }
-    catch (IOException invalid) { throw new BadRequestException("Invalid completion JSON"); }
+    catch (tools.jackson.core.JacksonException invalid) { throw new BadRequestException("Invalid completion JSON"); }
     if (body instanceof ObjectNode object && object.get("responsePayload") instanceof ObjectNode payload) {
       boolean accepted = payload.hasNonNull("accepted");
       boolean declined = payload.hasNonNull("declined");
@@ -28,8 +28,8 @@ public class LegacyDecisionCompletionFilter {
         String selected = accepted ? "accepted" : "declined";
         JsonNode discriminator = payload.get("discriminator");
         JsonNode legacyType = payload.get("type");
-        if (discriminator != null && !selected.equals(discriminator.asText())
-            || legacyType != null && !selected.equals(legacyType.asText()))
+        if (discriminator != null && !selected.equals(discriminator.asString(""))
+            || legacyType != null && !selected.equals(legacyType.asString("")))
           throw new BadRequestException("Decision discriminator conflicts with its payload");
         payload.put("discriminator", selected);
         payload.remove("type");

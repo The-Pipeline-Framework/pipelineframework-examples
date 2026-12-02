@@ -12,8 +12,8 @@ import java.util.Objects;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestStreamHandler;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import software.amazon.awssdk.core.SdkBytes;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -30,7 +30,7 @@ public final class ActionTransportFaultProxy implements RequestStreamHandler {
     private final DynamoDbClient dynamo;
     private final String target;
     private final String faultTable;
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = tools.jackson.databind.json.JsonMapper.builder().build();
 
     public ActionTransportFaultProxy() {
         this(LambdaClient.builder().httpClientBuilder(UrlConnectionHttpClient.builder()).build(),
@@ -53,8 +53,8 @@ public final class ActionTransportFaultProxy implements RequestStreamHandler {
     public void handleRequest(InputStream input, OutputStream output, Context context) throws IOException {
         byte[] request = input.readAllBytes();
         JsonNode envelope = mapper.readTree(request);
-        String operation = envelope.path("operation").asText();
-        String tenant = envelope.path("tenantId").asText();
+        String operation = envelope.path("operation").asString();
+        String tenant = envelope.path("tenantId").asString();
         if (operation.isBlank() || tenant.isBlank()) {
             throw new IllegalArgumentException("Proxy requires a production action operation and tenant correlation");
         }
@@ -131,7 +131,7 @@ public final class ActionTransportFaultProxy implements RequestStreamHandler {
     }
 
     private String requiredText(JsonNode envelope, String field) {
-        String value = envelope.path(field).asText();
+        String value = envelope.path(field).asString();
         if (value.isBlank()) {
             throw new IllegalArgumentException("Held registration requires " + field);
         }

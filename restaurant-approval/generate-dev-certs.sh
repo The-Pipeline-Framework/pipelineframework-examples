@@ -24,10 +24,51 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
 CERT_DIR="${ROOT_DIR}/target/dev-certs-tmp"
+STAGING_DIR="${ROOT_DIR}/target/dev-certs-staging"
 OUTPUT_DIR="${ROOT_DIR}/target/dev-certs"
 CERT_FILE_PERMISSIONS="${CERT_FILE_PERMISSIONS:-640}"
-rm -rf "${CERT_DIR}"
-mkdir -p "${CERT_DIR}"
+FORCE_REGENERATE_CERTS="${FORCE_REGENERATE_CERTS:-false}"
+if [[ "${1:-}" == "--force" ]]; then
+    FORCE_REGENERATE_CERTS="true"
+fi
+
+SERVICES=(
+    validate-order-request-svc
+    create-pending-approval-svc
+    finalize-restaurant-decision-svc
+    orchestrator-svc
+    pipeline-runtime-svc
+    monolith-svc
+)
+
+certs_valid_and_consistent() {
+    local truststore="${OUTPUT_DIR}/orchestrator-svc/client-truststore.jks"
+    [[ -f "${truststore}" ]] || return 1
+    local trusted_pem
+    trusted_pem="$(keytool -exportcert -rfc -keystore "${truststore}" -storepass secret -alias server 2>/dev/null)" || return 1
+    printf '%s\n' "${trusted_pem}" | openssl x509 -noout -checkend 86400 >/dev/null 2>&1 || return 1
+    local trusted_fp
+    trusted_fp="$(printf '%s\n' "${trusted_pem}" | openssl x509 -noout -fingerprint -sha256 2>/dev/null)" || return 1
+
+    for svc in "${SERVICES[@]}"; do
+        local ks="${OUTPUT_DIR}/${svc}/server-keystore.p12"
+        [[ -f "${ks}" ]] || return 1
+        local ks_pem ks_fp
+        ks_pem="$(openssl pkcs12 -in "${ks}" -passin pass:secret -clcerts -nokeys 2>/dev/null)" || return 1
+        printf '%s\n' "${ks_pem}" | openssl x509 -noout -checkend 86400 >/dev/null 2>&1 || return 1
+        ks_fp="$(printf '%s\n' "${ks_pem}" | openssl x509 -noout -fingerprint -sha256 2>/dev/null)" || return 1
+        [[ "${ks_fp}" == "${trusted_fp}" ]] || return 1
+    done
+    return 0
+}
+
+if [[ "${FORCE_REGENERATE_CERTS}" != "true" ]] && certs_valid_and_consistent; then
+    echo "Development certificates are valid and consistent; skipping regeneration (pass --force or set FORCE_REGENERATE_CERTS=true to rotate)."
+    exit 0
+fi
+
+rm -rf "${CERT_DIR}" "${STAGING_DIR}"
+mkdir -p "${CERT_DIR}" "${STAGING_DIR}"
 
 cat > "${CERT_DIR}/cert.conf" <<EOF
 [req]
@@ -61,16 +102,18 @@ openssl pkcs12 -export -in "${CERT_DIR}/quarkus-cert.pem" -inkey "${CERT_DIR}/qu
 
 keytool -import -file "${CERT_DIR}/quarkus-cert.pem" -keystore "${CERT_DIR}/client-truststore.jks" -storepass secret -noprompt -alias server
 
-for svc in validate-order-request-svc create-pending-approval-svc finalize-restaurant-decision-svc orchestrator-svc pipeline-runtime-svc monolith-svc; do
-    mkdir -p "${OUTPUT_DIR}/${svc}"
-    cp "${CERT_DIR}/server-keystore.p12" "${OUTPUT_DIR}/${svc}/server-keystore.p12"
-    chmod "${CERT_FILE_PERMISSIONS}" "${OUTPUT_DIR}/${svc}/server-keystore.p12"
+for svc in "${SERVICES[@]}"; do
+    mkdir -p "${STAGING_DIR}/${svc}"
+    cp "${CERT_DIR}/server-keystore.p12" "${STAGING_DIR}/${svc}/server-keystore.p12"
+    chmod "${CERT_FILE_PERMISSIONS}" "${STAGING_DIR}/${svc}/server-keystore.p12"
 done
 
-mkdir -p "${OUTPUT_DIR}/orchestrator-svc"
-cp "${CERT_DIR}/client-truststore.jks" "${OUTPUT_DIR}/orchestrator-svc/client-truststore.jks"
-chmod "${CERT_FILE_PERMISSIONS}" "${OUTPUT_DIR}/orchestrator-svc/client-truststore.jks"
+mkdir -p "${STAGING_DIR}/orchestrator-svc"
+cp "${CERT_DIR}/client-truststore.jks" "${STAGING_DIR}/orchestrator-svc/client-truststore.jks"
+chmod "${CERT_FILE_PERMISSIONS}" "${STAGING_DIR}/orchestrator-svc/client-truststore.jks"
 
+rm -rf "${OUTPUT_DIR}"
+mv "${STAGING_DIR}" "${OUTPUT_DIR}"
 rm -rf "${CERT_DIR}"
 
 echo "Development certificates generated successfully."

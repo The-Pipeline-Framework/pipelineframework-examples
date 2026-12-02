@@ -15,8 +15,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
@@ -67,7 +67,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Opt-in real-AWS gate. It is inert unless the runner supplies tpf.proof.stack. */
 class DeployedAwsDurableProofIT {
     private static final Duration FLOW_TIMEOUT = Duration.ofMinutes(5);
-    private static final ObjectMapper JSON = new ObjectMapper().findAndRegisterModules();
+    private static final ObjectMapper JSON = tools.jackson.databind.json.JsonMapper.builder().findAndAddModules().build();
     private static final List<Evidence> EVIDENCE = new CopyOnWriteArrayList<>();
     private static final Map<String, String> START_TENANTS = new ConcurrentHashMap<>();
 
@@ -613,7 +613,7 @@ class DeployedAwsDurableProofIT {
         AwsDurableExecutionOutput output = JSON.readValue(execution.result(), AwsDurableExecutionOutput.class);
         assertThat(output.executionId()).isEqualTo(expectedExecutionId);
         assertThat(output.generation()).isEqualTo(expectedGeneration);
-        assertThat(JSON.readTree(output.resultJson()).asText()).isEqualTo("approved-result");
+        assertThat(JSON.readTree(output.resultJson()).asString()).isEqualTo("approved-result");
     }
 
     private static AwaitRequest awaitRequest(AwsDurableStartResponse start) {
@@ -637,11 +637,11 @@ class DeployedAwsDurableProofIT {
             try {
                 JsonNode value = JSON.readTree(message.body());
                 AwaitRequest request = new AwaitRequest(
-                    value.path("tenantId").asText(),
-                    value.path("executionId").asText(),
-                    value.path("interactionId").asText(),
-                    value.path("correlationId").asText(),
-                    value.path("resumeToken").asText());
+                    value.path("tenantId").asString(),
+                    value.path("executionId").asString(),
+                    value.path("interactionId").asString(),
+                    value.path("correlationId").asString(),
+                    value.path("resumeToken").asString());
                 return request.tenantId().equals(expectedTenant)
                     ? Optional.of(request)
                     : Optional.empty();

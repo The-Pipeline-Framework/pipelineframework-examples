@@ -1,6 +1,6 @@
 package org.pipelineframework.awsproof;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.pipelineframework.aws.durable.model.AwsDurableAwaitIdentity;
 import org.pipelineframework.aws.durable.model.AwsDurableBindingStatus;
@@ -22,7 +22,7 @@ class ProofDurableCallbackClientTest {
             .thenThrow(ResourceNotFoundException.builder().message("history expired").build());
         ProofDurableCallbackClient client = new ProofDurableCallbackClient();
         client.lambda = lambda;
-        client.mapper = new ObjectMapper();
+        client.mapper = tools.jackson.databind.json.JsonMapper.builder().build();
         client.faults = mock(ProofFaultInjector.class);
 
         assertThat(client.state(binding())).isEqualTo(ProofProviderCallbackState.CLOSED);

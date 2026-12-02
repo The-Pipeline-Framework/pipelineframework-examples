@@ -7,7 +7,7 @@ import java.util.Optional;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.pipelineframework.aws.durable.AwsDurableActionInvoker;
 import org.pipelineframework.aws.durable.AwsDurableCallbackBindingRepository;
 import org.pipelineframework.aws.durable.AwsDurableControlPlaneActions;

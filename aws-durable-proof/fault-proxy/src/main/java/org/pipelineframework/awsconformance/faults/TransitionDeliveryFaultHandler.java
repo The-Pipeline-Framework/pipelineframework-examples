@@ -16,7 +16,7 @@ import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
 import com.amazonaws.services.lambda.runtime.events.SQSBatchResponse;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.pipelineframework.aws.durable.AwsDurableTransitionWorkerHandler;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -55,11 +55,11 @@ public final class TransitionDeliveryFaultHandler implements RequestHandler<SQSE
         String tenant;
         String requestId;
         try {
-            var json = new ObjectMapper();
+            var json = tools.jackson.databind.json.JsonMapper.builder().build();
             var request = json.readTree(record.getBody());
-            var command = json.readTree(request.path("commandEnvelope").asText());
-            tenant = command.path("tenantId").asText();
-            requestId = request.path("requestId").asText();
+            var command = json.readTree(request.path("commandEnvelope").asString());
+            tenant = command.path("tenantId").asString();
+            requestId = request.path("requestId").asString();
             if (tenant.isBlank() || requestId.isBlank()) {
                 // Malformed/authentication decisions remain exclusively production-owned.
                 return delegate.handleRequest(event, context);

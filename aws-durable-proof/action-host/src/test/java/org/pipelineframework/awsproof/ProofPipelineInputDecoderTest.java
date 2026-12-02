@@ -3,11 +3,11 @@ package org.pipelineframework.awsproof;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
 class ProofPipelineInputDecoderTest {
-    private final ProofPipelineInputDecoder decoder = new ProofPipelineInputDecoder(new ObjectMapper());
+    private final ProofPipelineInputDecoder decoder = new ProofPipelineInputDecoder(tools.jackson.databind.json.JsonMapper.builder().build());
 
     @Test
     void preservesTheLegacyTypedInputAndDiagnosticFlags() {

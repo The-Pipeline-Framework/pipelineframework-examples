@@ -44,7 +44,7 @@ class RestaurantHostedWorkerContractTest {
                 ? new RestaurantDecision.Accepted(new RestaurantOrderAccepted(retained.orderId(), Instant.parse("2026-11-20T10:00:00Z"), "Approved"))
                 : new RestaurantDecision.Declined(new RestaurantOrderDeclined(retained.orderId(), Instant.parse("2026-11-20T10:00:00Z"), "Declined", "Kitchen busy"));
         var legacy = PipelineJson.mapper().readTree(PipelineJson.mapper().writeValueAsBytes(decision));
-        assertEquals(accepted ? "accepted" : "declined", legacy.path("type").asText());
+        assertEquals(accepted ? "accepted" : "declined", legacy.path("type").asString());
         assertTrue(legacy.has(accepted ? "accepted" : "declined"));
         assertEquals(decision, PipelineJson.mapper().treeToValue(legacy, RestaurantDecision.class));
         var bytes = new java.io.ByteArrayOutputStream();
@@ -52,7 +52,7 @@ class RestaurantHostedWorkerContractTest {
         try (var input = new java.io.ObjectInputStream(new java.io.ByteArrayInputStream(bytes.toByteArray()))) {
             assertEquals(decision, input.readObject());
         }
-        assertThrows(com.fasterxml.jackson.core.JsonProcessingException.class, () -> PipelineJson.mapper().readValue(
+        assertThrows(tools.jackson.core.JacksonException.class, () -> PipelineJson.mapper().readValue(
             "{\"value\":{\"accepted\":{},\"declined\":{}}}", RestaurantDecision.class));
         var decisionCodec = codec(contract, "RestaurantDecision");
         var wire = decisionCodec.encode(decision);
@@ -60,11 +60,11 @@ class RestaurantHostedWorkerContractTest {
         var envelope = PipelineJson.mapper().readTree(wire.payload());
         assertEquals("org.pipelineframework.orchestrator.TypedDurablePayload", wire.payloadTypeId());
         assertEquals("application/tpf-transition+json", wire.payloadEncoding());
-        assertEquals("RestaurantDecision", envelope.path("canonicalTypeId").asText());
-        var canonicalDecision = PipelineJson.mapper().readTree(java.util.Base64.getDecoder().decode(envelope.path("payload").asText()));
-        assertEquals(accepted ? "accepted" : "declined", canonicalDecision.path("discriminator").asText());
-        assertEquals(retained.orderId().toString(), canonicalDecision.path("value").path("orderId").asText());
-        assertEquals(accepted ? "Accepted" : "Declined", canonicalDecision.path("case").asText());
+        assertEquals("RestaurantDecision", envelope.path("canonicalTypeId").asString());
+        var canonicalDecision = PipelineJson.mapper().readTree(java.util.Base64.getDecoder().decode(envelope.path("payload").asString()));
+        assertEquals(accepted ? "accepted" : "declined", canonicalDecision.path("discriminator").asString());
+        assertEquals(retained.orderId().toString(), canonicalDecision.path("value").path("orderId").asString());
+        assertEquals(accepted ? "Accepted" : "Declined", canonicalDecision.path("case").asString());
         var restored = (RestaurantDecision) decisionCodec.decode(wire);
         assertEquals(decision, restored);
         var terminal = new ProcessFinalizeRestaurantDecisionService().process(restored).await().atMost(Duration.ofSeconds(2));

@@ -7,8 +7,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.pipelineframework.PolyglotProofHarness;
@@ -125,10 +125,10 @@ class PolyglotCrossLanguageProofTest {
         assertEquals(nodeResult.okCanonicalJson(), pyResult.okCanonicalJson(),
             "Node and Python must produce byte-identical canonical SettlementSummary JSON");
         JsonNode summary = PolyglotProofHarness.JSON.readTree(nodeResult.okCanonicalJson());
-        assertEquals("9007199254740994", summary.path("batchSeq").asText(),
+        assertEquals("9007199254740994", summary.path("batchSeq").asString(),
             "int64 above Number.MAX_SAFE_INTEGER must increment without precision loss");
         assertEquals(2, summary.path("lineCount").asInt());
-        assertEquals("123477.289012", summary.path("grandTotal").asText(),
+        assertEquals("123477.289012", summary.path("grandTotal").asString(),
             "Decimal arithmetic must survive 1:1 -> 1:N -> N:1 identically across Java/Node/Python");
 
         // 2. Identical BUSINESS_REJECTION terminal classification (0 retries, step index + commandId + error preserved)
@@ -194,9 +194,9 @@ class PolyglotCrossLanguageProofTest {
                 "Recovered QUEUED admission output must be byte-identical for PHP");
         }
         JsonNode summary = PolyglotProofHarness.JSON.readTree(nodeRecovered);
-        assertEquals("9007199254740994", summary.path("batchSeq").asText());
+        assertEquals("9007199254740994", summary.path("batchSeq").asString());
         assertEquals(2, summary.path("lineCount").asInt());
-        assertEquals("123477.289012", summary.path("grandTotal").asText());
+        assertEquals("123477.289012", summary.path("grandTotal").asString());
     }
 
     @Test
@@ -215,10 +215,10 @@ class PolyglotCrossLanguageProofTest {
         assertEquals(nodeRes.finalCanonicalJson(), pyRes.finalCanonicalJson(),
             "Node and Python connector + Await pipelines must produce byte-identical canonical JSON");
         JsonNode notice = PolyglotProofHarness.JSON.readTree(nodeRes.finalCanonicalJson());
-        assertEquals("9007199254740994", notice.path("orderSeq").asText());
-        assertEquals("LEDGER-9007199254740994", notice.path("entryId").asText());
-        assertEquals("123456.789012", notice.path("settledAmount").asText());
-        assertEquals("alice", notice.path("approver").asText());
+        assertEquals("9007199254740994", notice.path("orderSeq").asString());
+        assertEquals("LEDGER-9007199254740994", notice.path("entryId").asString());
+        assertEquals("123456.789012", notice.path("settledAmount").asString());
+        assertEquals("alice", notice.path("approver").asString());
 
         // Secret isolation: both fx.quote and ledger.post received their host secrets; pure business functions saw none
         assertTrue(nodeRes.fxQuerySawSecret(), "Node fx.quote connector must receive fx-api-key");
@@ -403,8 +403,8 @@ class PolyglotCrossLanguageProofTest {
                 JsonNode reconciled = dev1.withExecutionContext("t1", "ambig-exec-1", 2,
                     () -> commandSupport.<JsonNode, JsonNode>execute(ledgerDesc, (d, i) -> "cmd-ambiguous-1", ambigQuote)
                         .await().atMost(Duration.ofSeconds(10)));
-                assertEquals("LEDGER-9007199254740995", reconciled.path("entryId").asText());
-                assertEquals("99.5", reconciled.path("postedAmount").asText());
+                assertEquals("LEDGER-9007199254740995", reconciled.path("entryId").asString());
+                assertEquals("99.5", reconciled.path("postedAmount").asString());
                 reconciledReceiptJson = PolyglotProofHarness.JSON.writeValueAsString(reconciled);
                 JsonNode afterReconcileMetrics = PolyglotProofHarness.JSON.readTree(Files.readString(metricsFile));
                 assertEquals(3, afterReconcileMetrics.path("ledgerDispatchCalls").asInt(),
@@ -422,11 +422,11 @@ class PolyglotCrossLanguageProofTest {
                 AwaitInteractionRecord interaction = dev2.awaitInteraction("t1", awaitUnitId);
 
                 JsonNode awaitRequest = dev2.decodeTypedPayloadJson(interaction.requestPayload());
-                assertEquals("9007199254740994", awaitRequest.path("orderSeq").asText(),
+                assertEquals("9007199254740994", awaitRequest.path("orderSeq").asString(),
                     "Persisted Await requestPayload must carry Step 2 orderSeq");
-                assertEquals("LEDGER-9007199254740994", awaitRequest.path("entryId").asText(),
+                assertEquals("LEDGER-9007199254740994", awaitRequest.path("entryId").asString(),
                     "Persisted Await requestPayload must carry Step 2 entryId");
-                assertEquals("123456.789012", awaitRequest.path("postedAmount").asText(),
+                assertEquals("123456.789012", awaitRequest.path("postedAmount").asString(),
                     "Persisted Await requestPayload must carry Step 2 postedAmount");
 
                 ObjectNode completionPayload = ((ObjectNode) awaitRequest.deepCopy()).put("approver", "alice");

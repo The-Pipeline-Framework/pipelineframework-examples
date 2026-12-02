@@ -11,8 +11,8 @@ import java.util.Optional;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import org.jboss.logging.Logger;
 import org.pipelineframework.aws.durable.model.AwsDurableAwaitIdentity;
 import org.pipelineframework.aws.durable.model.AwsDurableCallbackBinding;
@@ -219,7 +219,7 @@ final class ProofDurableBindingResolver {
         }
         try {
             return Optional.of(mapper.readValue(json, AwsDurableDriverCheckpoint.class));
-        } catch (JsonProcessingException malformed) {
+        } catch (JacksonException malformed) {
             return Optional.empty();
         }
     }

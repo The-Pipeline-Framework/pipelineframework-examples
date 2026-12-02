@@ -7,10 +7,20 @@
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <tpf.version>26.11.2</tpf.version>
+    <pipelineframework.runtime.version>26.12.1-SNAPSHOT</pipelineframework.runtime.version>
+    <pipelineframework.compiler.version>26.12.2-SNAPSHOT</pipelineframework.compiler.version>
     <maven.compiler.release>21</maven.compiler.release>
     <quarkus.lambda.handler>aws-durable-action</quarkus.lambda.handler>
   </properties>
+
+  <repositories>
+    <repository>
+      <id>central-snapshots</id>
+      <url>https://central.sonatype.com/repository/maven-snapshots/</url>
+      <releases><enabled>false</enabled></releases>
+      <snapshots><enabled>true</enabled><updatePolicy>always</updatePolicy></snapshots>
+    </repository>
+  </repositories>
 
   <dependencyManagement>
     <dependencies>
@@ -24,14 +34,14 @@
       <dependency>
         <groupId>io.quarkus.platform</groupId>
         <artifactId>quarkus-bom</artifactId>
-        <version>3.39.2</version>
+        <version>4.0.1</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
       <dependency>
         <groupId>io.quarkus.platform</groupId>
         <artifactId>quarkus-amazon-services-bom</artifactId>
-        <version>3.39.2</version>
+        <version>4.0.1</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
@@ -47,13 +57,13 @@
     <dependency>
       <groupId>org.pipelineframework</groupId>
       <artifactId>pipelineframework</artifactId>
-      <version>${tpf.version}</version>
+      <version>${pipelineframework.runtime.version}</version>
     </dependency>
 
     <dependency>
       <groupId>org.pipelineframework</groupId>
       <artifactId>pipelineframework-aws-durable-coordination-host</artifactId>
-      <version>${tpf.version}</version>
+      <version>${pipelineframework.runtime.version}</version>
     </dependency>
 
     <dependency>
@@ -63,14 +73,14 @@
     <dependency>
       <groupId>org.pipelineframework</groupId>
       <artifactId>pipelineframework-release-producer</artifactId>
-      <version>${tpf.version}</version>
+      <version>${pipelineframework.runtime.version}</version>
       <scope>test</scope>
     </dependency>
 
     <dependency>
       <groupId>org.pipelineframework</groupId>
       <artifactId>pipelineframework-release-resolver</artifactId>
-      <version>${tpf.version}</version>
+      <version>${pipelineframework.runtime.version}</version>
       <scope>test</scope>
     </dependency>
 
@@ -103,7 +113,7 @@
             <path>
               <groupId>org.pipelineframework</groupId>
               <artifactId>pipelineframework-compiler</artifactId>
-              <version>${tpf.version}</version>
+              <version>${pipelineframework.compiler.version}</version>
             </path>
           </annotationProcessorPaths>
           <compilerArgs>
@@ -132,7 +142,7 @@
       <plugin>
         <groupId>io.quarkus</groupId>
         <artifactId>quarkus-maven-plugin</artifactId>
-        <version>3.39.2</version>
+        <version>4.0.1</version>
         <extensions>true</extensions>
         <executions>
           <execution>

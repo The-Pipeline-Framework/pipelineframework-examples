@@ -1,7 +1,7 @@
 package org.pipelineframework.restaurantapproval.common.domain;
 
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import tools.jackson.databind.annotation.JsonDeserialize;
+import tools.jackson.databind.annotation.JsonSerialize;
 import java.io.Serializable;
 import java.util.UUID;
 
