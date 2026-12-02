@@ -26,6 +26,34 @@ ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
 CERT_DIR="${ROOT_DIR}/target/dev-certs-tmp"
 OUTPUT_DIR="${ROOT_DIR}/target/dev-certs"
 CERT_FILE_PERMISSIONS="${CERT_FILE_PERMISSIONS:-640}"
+FORCE_REGENERATE_CERTS="${FORCE_REGENERATE_CERTS:-false}"
+if [[ "${1:-}" == "--force" ]]; then
+    FORCE_REGENERATE_CERTS="true"
+fi
+
+SERVICES=(
+    validate-order-request-svc
+    create-pending-approval-svc
+    finalize-restaurant-decision-svc
+    orchestrator-svc
+    pipeline-runtime-svc
+    monolith-svc
+)
+
+if [[ "${FORCE_REGENERATE_CERTS}" != "true" ]] && [[ -f "${OUTPUT_DIR}/orchestrator-svc/client-truststore.jks" ]]; then
+    ALL_KEYSTORES_PRESENT="true"
+    for svc in "${SERVICES[@]}"; do
+        if [[ ! -f "${OUTPUT_DIR}/${svc}/server-keystore.p12" ]]; then
+            ALL_KEYSTORES_PRESENT="false"
+            break
+        fi
+    done
+    if [[ "${ALL_KEYSTORES_PRESENT}" == "true" ]]; then
+        echo "Development certificates already exist; skipping regeneration (pass --force or set FORCE_REGENERATE_CERTS=true to rotate)."
+        exit 0
+    fi
+fi
+
 rm -rf "${CERT_DIR}"
 mkdir -p "${CERT_DIR}"
 
@@ -61,7 +89,7 @@ openssl pkcs12 -export -in "${CERT_DIR}/quarkus-cert.pem" -inkey "${CERT_DIR}/qu
 
 keytool -import -file "${CERT_DIR}/quarkus-cert.pem" -keystore "${CERT_DIR}/client-truststore.jks" -storepass secret -noprompt -alias server
 
-for svc in validate-order-request-svc create-pending-approval-svc finalize-restaurant-decision-svc orchestrator-svc pipeline-runtime-svc monolith-svc; do
+for svc in "${SERVICES[@]}"; do
     mkdir -p "${OUTPUT_DIR}/${svc}"
     cp "${CERT_DIR}/server-keystore.p12" "${OUTPUT_DIR}/${svc}/server-keystore.p12"
     chmod "${CERT_FILE_PERMISSIONS}" "${OUTPUT_DIR}/${svc}/server-keystore.p12"
