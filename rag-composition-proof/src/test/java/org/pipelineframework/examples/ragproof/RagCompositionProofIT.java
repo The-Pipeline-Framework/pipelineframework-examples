@@ -28,17 +28,17 @@ import org.pipelineframework.examples.ragproof.domain.Answer;
 import org.pipelineframework.examples.ragproof.domain.Document;
 import org.pipelineframework.examples.ragproof.domain.IndexReceipt;
 import org.pipelineframework.examples.ragproof.domain.Question;
-import org.pipelineframework.examples.ragproof.pipeline.ProcessBuildRetrievedContextLocalClientStep;
-import org.pipelineframework.examples.ragproof.pipeline.ProcessPrepareQuestionEmbeddingLocalClientStep;
-import org.pipelineframework.examples.ragproof.pipeline.ProcessPrepareVectorSearchLocalClientStep;
+import org.pipelineframework.examples.ragproof.pipeline.ProcessQuestionEmbeddingRequestLocalClientStep;
+import org.pipelineframework.examples.ragproof.pipeline.ProcessRetrievedContextLocalClientStep;
+import org.pipelineframework.examples.ragproof.pipeline.ProcessVectorSearchRequestLocalClientStep;
 import org.pipelineframework.execution.PipelineExecutionContext;
 import org.pipelineframework.execution.PipelineExecutionContextHolder;
 import org.pipelineframework.invocation.PipelineInvocationRuntime;
 import org.pipelineframework.orchestrator.dto.RunAsyncAcceptedDto;
-import org.pipelineframework.pipeline.service.pipeline.ProcessAnswerQuestionQueryClientStep;
-import org.pipelineframework.pipeline.service.pipeline.ProcessEmbedQuestionQueryClientStep;
-import org.pipelineframework.pipeline.service.pipeline.ProcessSearchVectorsQueryClientStep;
-import org.pipelineframework.pipeline.service.pipeline.ProcessUpsertVectorCommandClientStep;
+import org.pipelineframework.pipeline.service.pipeline.ProcessAnswerModelDecideQueryClientStep;
+import org.pipelineframework.pipeline.service.pipeline.ProcessEmbedderEmbedQueryClientStep;
+import org.pipelineframework.pipeline.service.pipeline.ProcessVectorsSearchQueryClientStep;
+import org.pipelineframework.pipeline.service.pipeline.ProcessVectorsUpsertCommandClientStep;
 import org.pipelineframework.query.QueryStepDescriptorFactory;
 import org.pipelineframework.query.QueryStepSupport;
 
@@ -47,13 +47,13 @@ class RagCompositionProofIT {
     @Inject RagProofInvocationRecorder recorder;
     @Inject LocalPipelineControlPlane controlPlane;
     @Inject PipelineRunner pipelineRunner;
-    @Inject ProcessPrepareQuestionEmbeddingLocalClientStep prepareQuestionEmbedding;
-    @Inject ProcessEmbedQuestionQueryClientStep embedQuestion;
-    @Inject ProcessPrepareVectorSearchLocalClientStep prepareVectorSearch;
-    @Inject ProcessSearchVectorsQueryClientStep searchVectors;
-    @Inject ProcessBuildRetrievedContextLocalClientStep buildRetrievedContext;
-    @Inject ProcessAnswerQuestionQueryClientStep answerQuestion;
-    @Inject ProcessUpsertVectorCommandClientStep upsertStep;
+    @Inject ProcessQuestionEmbeddingRequestLocalClientStep prepareQuestionEmbedding;
+    @Inject ProcessEmbedderEmbedQueryClientStep embedQuestion;
+    @Inject ProcessVectorSearchRequestLocalClientStep prepareVectorSearch;
+    @Inject ProcessVectorsSearchQueryClientStep searchVectors;
+    @Inject ProcessRetrievedContextLocalClientStep buildRetrievedContext;
+    @Inject ProcessAnswerModelDecideQueryClientStep answerQuestion;
+    @Inject ProcessVectorsUpsertCommandClientStep upsertStep;
     @Inject PipelineInvocationRuntime invocationRuntime;
     @Inject QueryStepDescriptorFactory queryDescriptors;
     @Inject QueryStepSupport querySupport;
@@ -98,7 +98,7 @@ class RagCompositionProofIT {
         EmbeddingRequest embedding = new EmbeddingRequest("item-" + identity, "repeatable observation");
 
         var descriptor = queryDescriptors.descriptor(
-            "ProcessEmbedQuestionService", EmbeddingRequest.class.getName(),
+            "ProcessEmbedderEmbedService", EmbeddingRequest.class.getName(),
             org.pipelineframework.connector.embedding.EmbeddingResult.class.getName()).await().indefinitely();
         var first = querySupport.queryOneToOne(descriptor, embedding,
             org.pipelineframework.connector.embedding.EmbeddingResult.class).await().atMost(Duration.ofSeconds(5));

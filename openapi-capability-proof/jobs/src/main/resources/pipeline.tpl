@@ -33,7 +33,7 @@ pipeline of JobResult: main
     id = JobCommandIdGenerator,
     duplicates = return_recorded,
     policy = (minimumMachineConfirmation = PROVIDER_ACKNOWLEDGED)
-  ) as "Start provider job" terminal
+  ) terminal
     await JobAccepted (
       timeout = 30s,
       correlation = signedResumeToken,

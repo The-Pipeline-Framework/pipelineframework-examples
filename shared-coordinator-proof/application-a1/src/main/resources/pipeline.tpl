@@ -28,11 +28,11 @@ java org.pipelineframework.examples.shared.expense
     revision: string
 
 pipeline of Receipt: main
-  prepare Request using PrepareService as "Prepare"
+  prepare Request
     await Pending (
       timeout = 30m,
       correlation = interactionId,
       transport = interaction-api,
       completion = ApprovalReply via ExpenseCompletionProjector
     )
-  finish Approved using FinishService as "Finish" terminal
+  finish Approved terminal

@@ -44,27 +44,27 @@ java org.pipelineframework.examples.ragproof.domain
     text: string
 
 pipeline of IndexReceipt: index
-  chunk Document using ChunkDocumentService as "Chunk document"
-  prepare Chunk* using ChunkEmbeddingRequestService as "Prepare chunk embedding"
-  query EmbeddingRequest* using embedder.embed@1 (capture = [itemId, text]) as "Embed chunk"
-  prepare EmbeddingResult* using VectorUpsertRequestService as "Prepare vector upsert"
+  chunk Document
+  prepare Chunk* using ChunkEmbeddingRequestService
+  query EmbeddingRequest* using embedder.embed@1 (capture = [itemId, text])
+  prepare EmbeddingResult* using VectorUpsertRequestService
   command VectorUpsertRequest* using vectors.upsert@1 (
     id = VectorUpsertCommandIdGenerator,
     duplicates = return_recorded,
     config = ()
-  ) as "Upsert vector"
-  summarize VectorUpsertResult* using IndexReceiptService as "Summarize index"
+  )
+  summarize VectorUpsertResult* using IndexReceiptService
 
 pipeline of Answer: retrieve
-  prepare Question using QuestionEmbeddingRequestService as "Prepare question embedding"
-  query EmbeddingRequest using embedder.embed@1 (capture = [itemId, text]) as "Embed question"
-  prepare EmbeddingResult using VectorSearchRequestService as "Prepare vector search"
-  query VectorSearchRequest using vectors.search@1 (capture = [queryId, queryText, values, limit]) as "Search vectors"
-  build VectorSearchResult using RetrievedContextService as "Build retrieved context"
+  prepare Question using QuestionEmbeddingRequestService
+  query EmbeddingRequest using embedder.embed@1 (capture = [itemId, text])
+  prepare EmbeddingResult using VectorSearchRequestService
+  query VectorSearchRequest using vectors.search@1 (capture = [queryId, queryText, values, limit])
+  build VectorSearchResult using RetrievedContextService
   query RetrievedContext using answer-model.decide@1 (
     capture = [questionId, question, passages],
     config = (instructions = "Answer from the supplied retrieved passages.")
-  ) as "Answer question"
+  )
 
 pipeline of IndexReceipt: main
-  pipeline Document using index as "Call index"
+  pipeline Document using index

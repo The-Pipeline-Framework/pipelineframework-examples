@@ -26,6 +26,6 @@ publish stdout-output = object.stdio (
 
 pipeline of GreetingResponse: main
   from stdin-input via GreetingRequestObjectMapper
-  normalize GreetingRequests using NormalizeGreetingsService as "Normalize Greetings"
-  compose NormalizedGreetings using ComposeGreetingsService as "Compose Greetings" terminal
+  normalizeGreetings GreetingRequests
+  composeGreetings NormalizedGreetings terminal
   to stdout-output via GreetingResponseObjectMapper

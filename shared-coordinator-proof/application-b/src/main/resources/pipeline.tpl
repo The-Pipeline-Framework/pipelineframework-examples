@@ -28,7 +28,7 @@ java org.pipelineframework.examples.shared.parcel
     receipt: string
 
 pipeline of Receipt: main
-  validate Request using ValidateService as "Validate"
-  prepare ValidatedRequest using PrepareService as "Prepare"
-  label Measured using LabelService as "Label"
-  finish Label using FinishService as "Finish" terminal
+  validate Request
+  prepare ValidatedRequest
+  label Measured
+  finish Label terminal
