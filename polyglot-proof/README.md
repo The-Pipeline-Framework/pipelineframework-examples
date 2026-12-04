@@ -5,7 +5,7 @@ Executable compatibility proof for ADR-0092 (*Java Execution Engine + Foreign Fu
 ## What This Proof Verifies
 
 1. **Class-Free Canonical v3 Compilation Parity (`PolyglotCompiler`):**
-   - Compiles canonical v3 `pipeline.yaml` definitions containing multi-field records, nested types, repeated lists, constrained wrappers (`allowedValues`), `int64` (`> Number.MAX_SAFE_INTEGER`), exact `decimal` arithmetic (`123456.789012` → `123477.289012` without float64 loss), `bool`, `uuid`, `timestamp`, and optional/nullable fields.
+   - Compiles canonical v3 `.tpl` pipeline definitions containing multi-field records, nested types, repeated lists, constrained wrappers (`allowedValues`), `int64` (`> Number.MAX_SAFE_INTEGER`), exact `decimal` arithmetic (`123456.789012` → `123477.289012` without float64 loss), `bool`, `uuid`, `timestamp`, and optional/nullable fields.
    - Proves TypeScript and Python targets emit byte-identical class-free `META-INF/pipeline/pipeline-contract.json` contracts with zero Java `runtimeClass` leaks.
 2. **Node (TypeScript) vs Python Cross-Language Equivalence (`1:1`, `1:N`, `N:1`):**
    - Runs real generated TypeScript (`host.ts` / `types.ts`) and Python (`host.py` / `types.py`) subprocesses through TPF's `QueueAsyncCoordinator`, `PipelineExecutionService`, `CanonicalFunctionHostStep`, `CanonicalFunctionHostOneToManyStep`, and `CanonicalFunctionHostManyToOneStep`.
@@ -17,8 +17,8 @@ Executable compatibility proof for ADR-0092 (*Java Execution Engine + Foreign Fu
    - Proves crash/restart recovery across both durable `QUEUED` admission before dispatch (zero premature invocations; ordinary sweep completes once after restart) and durable `WAITING_EXTERNAL` Await (persisted Await request payload decoded and resumed after restart without re-running prior steps).
    - Runs the same multi-field polyglot streaming and failure workflows against both the disk-backed store (modeling `tpf dev` durability) and TPF's production `DynamoExecutionStateStore` on LocalStack DynamoDB, verifying identical state transitions, version monotonicity, failure metadata, and canonical output payloads.
 5. **Tier-3 Mixed-Topology Pipeline (`Tier3MixedTopologyProofTest`):**
-   - Combines TPF's JVM ecosystem `HttpConnector` (`http.client` v1 over loopback TLS with host-owned bearer credentials and `Idempotency-Key`), a live Node (TypeScript) foreign function host, and a live Python foreign function host inside one pipeline (`tier3-mixed-ingress-pipeline.yaml`).
-   - Proves polyglot `SIDE_EFFECT` pass-through semantics (Node audit executes without mutating the downstream canonical payload), canonical v3 union branching (`express` vs `standard` variants routed in Python), cross-pipeline `CheckpointPublicationService` handoff into an independently owned downstream settlement pipeline (`tier3-downstream-settlement-pipeline.yaml`), exact `int64 > 2^53` + `decimal` fidelity across the handoff boundary, and zero credential leakage to Node or Python hosts.
+   - Combines TPF's JVM ecosystem `HttpConnector` (`http.client` v1 over loopback TLS with host-owned bearer credentials and `Idempotency-Key`), a live Node (TypeScript) foreign function host, and a live Python foreign function host inside one pipeline (`tier3-mixed-ingress-pipeline.tpl`).
+   - Proves polyglot `SIDE_EFFECT` pass-through semantics (Node audit executes without mutating the downstream canonical payload), canonical v3 union branching (`express` vs `standard` variants routed in Python), cross-pipeline `CheckpointPublicationService` handoff into an independently owned downstream settlement pipeline (`tier3-downstream-settlement-pipeline.tpl`), exact `int64 > 2^53` + `decimal` fidelity across the handoff boundary, and zero credential leakage to Node or Python hosts.
 
 ## Prerequisites & Running
 

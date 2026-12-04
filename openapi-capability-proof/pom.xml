@@ -12,7 +12,7 @@
     <description>Release-time OpenAPI import executed as ordinary Query and Command capabilities.</description>
     <properties>
         <pipeline.generatedSourcesArg>-Apipeline.generatedSourcesDir=${project.build.directory}/generated-sources/pipeline</pipeline.generatedSourcesArg>
-        <pipeline.configArg>-Apipeline.config=${project.basedir}/src/main/resources/pipeline.yaml</pipeline.configArg>
+        <pipeline.configArg>-Apipeline.config=${project.basedir}/src/main/resources/pipeline.tpl</pipeline.configArg>
         <pipeline.moduleArg>-Apipeline.module=${project.artifactId}</pipeline.moduleArg>
     </properties>
     <dependencies>

@@ -93,7 +93,7 @@
       <resource>
         <directory>${project.basedir}</directory>
         <includes>
-          <include>pipeline.yaml</include>
+          <include>pipeline.tpl</include>
         </includes>
       </resource>
     </resources>
@@ -117,7 +117,7 @@
             </path>
           </annotationProcessorPaths>
           <compilerArgs>
-            <arg>-Apipeline.config=${project.basedir}/pipeline.yaml</arg>
+            <arg>-Apipeline.config=${project.basedir}/pipeline.tpl</arg>
             <arg>-Apipeline.generatedSourcesDir=${project.build.directory}/generated-sources/pipeline</arg>
             <arg>-Apipeline.module=${project.artifactId}</arg>
           </compilerArgs>

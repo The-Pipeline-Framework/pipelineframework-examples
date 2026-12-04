@@ -49,7 +49,7 @@ class StdioObjectDemoIT {
     ProcessBuilder builder = new ProcessBuilder(
         Path.of(System.getProperty("java.home"), "bin", "java").toString(),
         "-jar", application.toString(), "--ingest-once", "--async-timeout-minutes", "1");
-    builder.environment().put("PIPELINE_CONFIG", basedir.resolve("pipeline.yaml").toString());
+    builder.environment().put("PIPELINE_CONFIG", basedir.resolve("pipeline.tpl").toString());
     Process process = builder.start();
     CompletableFuture<String> stdout = CompletableFuture.supplyAsync(() -> read(process.getInputStream()));
     CompletableFuture<String> stderr = CompletableFuture.supplyAsync(() -> read(process.getErrorStream()));

@@ -99,7 +99,7 @@ class SpringForeignHostProofTest {
             URI baseUri = hostUri(springCtx);
 
             // 1. Compile canonical v3 contract from YAML (zero Spring-specific compiler renderers!)
-            CompiledContract streamContract = compileContract("spring-streaming-pipeline.yaml", temp);
+            CompiledContract streamContract = compileContract("spring-streaming-pipeline.tpl", temp);
             CanonicalTypeCatalogue streamCatalogue = streamContract.catalogue();
             String catalogFp = streamContract.catalogFingerprint();
             String orderFp = streamContract.definitionFingerprints().get("BillingOrder");
@@ -190,7 +190,7 @@ class SpringForeignHostProofTest {
             assertEquals("ord-retry", EXACT_JSON.readTree(retriedOk.payload()).path("orderId").asString());
 
             // 2. Tier-2 Custom Query, Command, and Command Reconciliation Connectors
-            CompiledContract connContract = compileContract("spring-await-connector-pipeline.yaml", temp);
+            CompiledContract connContract = compileContract("spring-await-connector-pipeline.tpl", temp);
             PolyglotConnectorSpec connectorSpec = new PolyglotConnectorSpec(
                 connContract.catalogue(),
                 List.of(new PolyglotConnectorSpec.QueryOperationSpec("billing.lookup", 1, "AccountLookup", "AccountProfile")),

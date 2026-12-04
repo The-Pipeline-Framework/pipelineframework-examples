@@ -93,8 +93,8 @@ class SpringBootForeignHostEquivalenceIT {
 
     @Test
     void springBootForeignHostMatchesBetweenDiskDynamoDbAndNativeTpfDev(@TempDir Path temp) throws Exception {
-        Path streamYaml = extractResource("spring-streaming-pipeline.yaml", temp);
-        Path awaitYaml = extractResource("spring-await-connector-pipeline.yaml", temp);
+        Path streamYaml = extractResource("spring-streaming-pipeline.tpl", temp);
+        Path awaitYaml = extractResource("spring-await-connector-pipeline.tpl", temp);
 
         try (DynamoProofStoreHelper dynamoHelper = new DynamoProofStoreHelper()) {
             // 1. Run 1:1 -> 1:N -> N:N duplex -> N:1 on disk store vs LocalStack DynamoDB
