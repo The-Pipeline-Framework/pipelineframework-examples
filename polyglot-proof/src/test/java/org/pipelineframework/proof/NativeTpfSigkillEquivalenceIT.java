@@ -88,7 +88,7 @@ class NativeTpfSigkillEquivalenceIT {
         }
         assertTrue(Files.isExecutable(nativeBinary), "Resolved tpf binary is not executable: " + nativeBinary);
 
-        Path yaml = PolyglotCrossLanguageProofTest.resourcePath("sigkill-await-pipeline.yaml", temp);
+        Path yaml = PolyglotCrossLanguageProofTest.resourcePath("sigkill-await-pipeline.tpl", temp);
         Path genDir = temp.resolve("sigkill_equivalence_proof");
         Path emptyPathDir = temp.resolve("empty-path");
         Path isolatedHome = temp.resolve("home");

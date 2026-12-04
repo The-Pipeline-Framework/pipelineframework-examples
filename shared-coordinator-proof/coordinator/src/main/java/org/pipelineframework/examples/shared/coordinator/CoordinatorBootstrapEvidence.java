@@ -35,7 +35,7 @@ public class CoordinatorBootstrapEvidence {
                 throw new IllegalStateException("Application resource leaked into Coordinator: " + resource);
             }
         }
-        for (String resource : List.of("pipeline.yaml", "META-INF/pipeline/pipeline-contract.json",
+        for (String resource : List.of("pipeline.tpl", "pipeline.yaml", "META-INF/pipeline/pipeline-contract.json",
             "META-INF/pipeline/order.json", "fixture-a1.marker", "fixture-a2.marker", "fixture-b.marker")) {
             if (loader.getResource(resource) != null) throw new IllegalStateException("Application resource leaked: " + resource);
         }

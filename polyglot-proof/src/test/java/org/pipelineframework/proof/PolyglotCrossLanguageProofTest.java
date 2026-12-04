@@ -82,7 +82,7 @@ class PolyglotCrossLanguageProofTest {
 
     @Test
     void compilerProducesByteIdenticalClassFreeContractsForTypeScriptPythonAndPhp(@TempDir Path temp) throws Exception {
-        Path yaml = resourcePath("invoice-streaming-pipeline.yaml", temp);
+        Path yaml = resourcePath("invoice-streaming-pipeline.tpl", temp);
         Path tsOut = temp.resolve("ts");
         Path pyOut = temp.resolve("py");
         Path phpOut = temp.resolve("php");
@@ -117,7 +117,7 @@ class PolyglotCrossLanguageProofTest {
         PolyglotHostProcess.requireNodeWithTypeStripping();
         PolyglotHostProcess.requirePython3();
 
-        Path yaml = resourcePath("invoice-streaming-pipeline.yaml", temp);
+        Path yaml = resourcePath("invoice-streaming-pipeline.tpl", temp);
         StreamingProofResult nodeResult = runStreamingProof(PolyglotCompiler.Target.TYPESCRIPT, yaml, temp.resolve("node"));
         StreamingProofResult pyResult = runStreamingProof(PolyglotCompiler.Target.PYTHON, yaml, temp.resolve("python"));
 
@@ -178,7 +178,7 @@ class PolyglotCrossLanguageProofTest {
         PolyglotHostProcess.requireNodeWithTypeStripping();
         PolyglotHostProcess.requirePython3();
 
-        Path yaml = resourcePath("invoice-streaming-pipeline.yaml", temp);
+        Path yaml = resourcePath("invoice-streaming-pipeline.tpl", temp);
         String nodeRecovered = runQueuedAdmissionRestartProof(
             PolyglotCompiler.Target.TYPESCRIPT, yaml, temp.resolve("node-queued"));
         String pyRecovered = runQueuedAdmissionRestartProof(
@@ -205,7 +205,7 @@ class PolyglotCrossLanguageProofTest {
         PolyglotHostProcess.requireNodeWithTypeStripping();
         PolyglotHostProcess.requirePython3();
 
-        Path yaml = resourcePath("invoice-connector-await-pipeline.yaml", temp);
+        Path yaml = resourcePath("invoice-connector-await-pipeline.tpl", temp);
         ConnectorProofResult nodeRes = runConnectorAndAwaitProof(
             PolyglotCompiler.Target.TYPESCRIPT, yaml, temp.resolve("node-conn"));
         ConnectorProofResult pyRes = runConnectorAndAwaitProof(

@@ -9,7 +9,7 @@
   "definitions": [
     {
       "name": "callable-loop-proof",
-      "resource": "META-INF/pipeline/callable-loop-proof.yaml",
+      "resource": "META-INF/pipeline/callable-loop-proof.tpl",
       "requires": {
         "decision.model": { "kind": "QUERY" },
         "proof.read": { "kind": "QUERY" },

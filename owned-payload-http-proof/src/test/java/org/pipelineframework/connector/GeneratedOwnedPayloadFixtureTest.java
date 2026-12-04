@@ -17,8 +17,8 @@ class GeneratedOwnedPayloadFixtureTest {
 
     @Test
     void executedHttpFixturesMatchCurrentCompilerOutput() throws Exception {
-        Path yaml = Path.of(getClass().getResource("/owned-payload-http-generation.yaml").toURI());
-        var config = new PipelineTemplateConfigLoader().load(yaml);
+        Path tpl = Path.of(getClass().getResource("/owned-payload-http-generation.tpl").toURI());
+        var config = new PipelineTemplateConfigLoader().load(tpl);
         Path generated = work.resolve("generated");
         new HttpPayloadBoundaryRenderer().render(config, generated);
         Path fixtures = Path.of(System.getProperty("basedir", "."))
