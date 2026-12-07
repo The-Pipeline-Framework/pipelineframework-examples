@@ -16,7 +16,7 @@ public final class OwnedPayloadHttpTestResource implements QuarkusTestResourceLi
         previousPipeline = System.getProperty("pipeline.config");
         previousKey = System.getProperty("tpf.object.reference.hmac-key");
         try {
-            Path pipeline = Path.of(getClass().getResource("/owned-payload-http-pipeline.yaml").toURI());
+            Path pipeline = Path.of(getClass().getResource("/owned-payload-http-pipeline.tpl").toURI());
             System.setProperty("pipeline.config", pipeline.toString());
         } catch (URISyntaxException failure) {
             throw new IllegalStateException("owned payload HTTP fixture is unavailable", failure);

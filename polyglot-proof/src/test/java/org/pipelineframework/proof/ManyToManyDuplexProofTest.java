@@ -55,7 +55,7 @@ class ManyToManyDuplexProofTest {
 
     @Test
     void compilerProducesByteIdenticalManyToManyContractForTypeScriptPythonAndPhp(@TempDir Path temp) throws Exception {
-        Path yaml = resourcePath("invoice-many-to-many-pipeline.yaml", temp);
+        Path yaml = resourcePath("invoice-many-to-many-pipeline.tpl", temp);
         Path tsOut = temp.resolve("ts");
         Path pyOut = temp.resolve("py");
         Path phpOut = temp.resolve("php");
@@ -85,7 +85,7 @@ class ManyToManyDuplexProofTest {
         PolyglotHostProcess.requireNodeWithTypeStripping();
         PolyglotHostProcess.requirePython3();
 
-        Path yaml = resourcePath("invoice-many-to-many-pipeline.yaml", temp);
+        Path yaml = resourcePath("invoice-many-to-many-pipeline.tpl", temp);
         DuplexProofResult nodeRes = runDuplexProof(PolyglotCompiler.Target.TYPESCRIPT, yaml, temp.resolve("node"));
         DuplexProofResult pyRes = runDuplexProof(PolyglotCompiler.Target.PYTHON, yaml, temp.resolve("python"));
 

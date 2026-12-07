@@ -62,7 +62,7 @@
                         </path>
                     </annotationProcessorPaths>
                     <compilerArgs>
-                        <arg>-Apipeline.config=${project.basedir}/src/main/resources/pipeline.yaml</arg>
+                        <arg>-Apipeline.config=${project.basedir}/src/main/resources/pipeline.tpl</arg>
                         <arg>-Apipeline.module=${project.artifactId}</arg>
                         <arg>-Apipeline.moduleDir=${project.basedir}</arg>
                         <arg>-Apipeline.generatedSourcesDir=${project.build.directory}/generated-sources/pipeline</arg>

@@ -7,8 +7,8 @@
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <pipelineframework.runtime.version>26.12.1-SNAPSHOT</pipelineframework.runtime.version>
-    <pipelineframework.compiler.version>26.12.2-SNAPSHOT</pipelineframework.compiler.version>
+    <pipelineframework.runtime.version>26.12.3-SNAPSHOT</pipelineframework.runtime.version>
+    <pipelineframework.compiler.version>26.12.4-SNAPSHOT</pipelineframework.compiler.version>
     <maven.compiler.release>21</maven.compiler.release>
     <quarkus.lambda.handler>aws-durable-action</quarkus.lambda.handler>
   </properties>
@@ -93,7 +93,7 @@
       <resource>
         <directory>${project.basedir}</directory>
         <includes>
-          <include>pipeline.yaml</include>
+          <include>pipeline.tpl</include>
         </includes>
       </resource>
     </resources>
@@ -117,7 +117,7 @@
             </path>
           </annotationProcessorPaths>
           <compilerArgs>
-            <arg>-Apipeline.config=${project.basedir}/pipeline.yaml</arg>
+            <arg>-Apipeline.config=${project.basedir}/pipeline.tpl</arg>
             <arg>-Apipeline.generatedSourcesDir=${project.build.directory}/generated-sources/pipeline</arg>
             <arg>-Apipeline.module=${project.artifactId}</arg>
           </compilerArgs>

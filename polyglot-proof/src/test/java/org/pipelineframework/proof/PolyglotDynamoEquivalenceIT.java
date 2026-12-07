@@ -27,7 +27,7 @@ class PolyglotDynamoEquivalenceIT {
         PolyglotHostProcess.requireNodeWithTypeStripping();
         PolyglotHostProcess.requirePython3();
 
-        Path yaml = PolyglotCrossLanguageProofTest.resourcePath("invoice-streaming-pipeline.yaml", temp);
+        Path yaml = PolyglotCrossLanguageProofTest.resourcePath("invoice-streaming-pipeline.tpl", temp);
 
         try (DynamoProofStoreHelper dynamoHelper = new DynamoProofStoreHelper()) {
             java.util.List<PolyglotCompiler.Target> targets = new java.util.ArrayList<>(List.of(

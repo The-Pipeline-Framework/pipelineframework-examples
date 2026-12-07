@@ -135,8 +135,8 @@ class Tier3MixedTopologyProofTest {
 
         try {
             String apiBase = "https://127.0.0.1:" + jvmUpstream.getAddress().getPort() + "/api";
-            Path ingressYaml = materializeYaml("tier3-mixed-ingress-pipeline.yaml", apiBase, temp);
-            Path downstreamYaml = materializeYaml("tier3-downstream-settlement-pipeline.yaml", apiBase, temp);
+            Path ingressYaml = materializeYaml("tier3-mixed-ingress-pipeline.tpl", apiBase, temp);
+            Path downstreamYaml = materializeYaml("tier3-downstream-settlement-pipeline.tpl", apiBase, temp);
 
             Path nodeIngressGen = temp.resolve("gen-node-ingress");
             Path pyIngressGen = temp.resolve("gen-py-ingress");
