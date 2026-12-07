@@ -21,7 +21,7 @@ pipeline of EchoOutput: main
   command EchoInput using store.echo@1 (
     id = StableId,
     duplicates = return_recorded
-  ) terminal
+  ) as "Echo" terminal
     await EchoAcknowledgement (
       timeout = 10m,
       correlation = signedResumeToken,

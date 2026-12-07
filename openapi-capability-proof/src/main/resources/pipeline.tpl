@@ -30,14 +30,14 @@ use block org.pipelineframework.examples.callable/callable-loop-proof
 pipeline of LookupResult: openapi-lookup
   query LookupArguments using vendor-http.evidence.lookup@1 (
     capture = [subject]
-  ) terminal
+  ) as "Execute imported evidence lookup" terminal
 
 pipeline of RecordResult: openapi-record
   command RecordArguments using vendor-http.evidence.record@1 (
     id = RecordCommandIdGenerator,
     duplicates = return_recorded,
     policy = (minimumMachineConfirmation = PROVIDER_ACKNOWLEDGED)
-  ) terminal
+  ) as "Execute imported evidence command" terminal
 
 pipeline of ApplicationResult: main
-  pipeline AgentState using callable-loop-proof terminal
+  pipeline AgentState using callable-loop-proof as "Call imported OpenAPI capabilities" terminal
