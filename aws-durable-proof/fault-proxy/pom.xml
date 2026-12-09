@@ -6,6 +6,7 @@
     <name>External transport fault decorator for conformance</name>
     <dependencies>
         <dependency><groupId>org.pipelineframework</groupId><artifactId>pipelineframework</artifactId><version>${pipelineframework.runtime.version}</version></dependency>
+        <dependency><groupId>org.pipelineframework</groupId><artifactId>pipelineframework-runtime-aws</artifactId><version>${pipelineframework.runtime.version}</version></dependency>
         <dependency><groupId>org.pipelineframework</groupId><artifactId>pipelineframework-aws-durable-coordination-host</artifactId><version>${pipelineframework.runtime.version}</version></dependency>
         <dependency><groupId>com.amazonaws</groupId><artifactId>aws-lambda-java-core</artifactId><version>1.2.3</version></dependency>
         <dependency><groupId>software.amazon.awssdk</groupId><artifactId>lambda</artifactId></dependency>

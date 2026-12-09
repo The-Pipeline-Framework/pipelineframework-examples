@@ -15,6 +15,11 @@
             <version>${pipelineframework.runtime.version}</version>
         </dependency>
         <dependency>
+            <groupId>org.pipelineframework</groupId>
+            <artifactId>pipelineframework-runtime-aws</artifactId>
+            <version>${pipelineframework.runtime.version}</version>
+        </dependency>
+        <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-arc</artifactId>
         </dependency>
