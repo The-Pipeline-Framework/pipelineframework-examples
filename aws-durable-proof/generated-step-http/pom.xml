@@ -6,6 +6,7 @@
  <name>Generated conformance operations over the Quarkus HTTP Lambda bridge</name>
  <dependencies>
   <dependency><groupId>org.pipelineframework</groupId><artifactId>pipelineframework</artifactId><version>${pipelineframework.runtime.version}</version></dependency>
+  <dependency><groupId>org.pipelineframework</groupId><artifactId>pipelineframework-runtime-aws</artifactId><version>${pipelineframework.runtime.version}</version></dependency>
   <dependency><groupId>org.pipelineframework</groupId><artifactId>pipelineframework-aws-durable-conformance-common</artifactId><version>${project.version}</version></dependency>
   <dependency><groupId>io.quarkus</groupId><artifactId>quarkus-amazon-lambda-http</artifactId></dependency>
   <dependency><groupId>io.quarkus</groupId><artifactId>quarkus-junit</artifactId><scope>test</scope></dependency>

@@ -6,6 +6,7 @@
     <name>Production conformance test driver and release fixture setup</name>
     <dependencies>
         <dependency><groupId>org.pipelineframework</groupId><artifactId>pipelineframework</artifactId><version>${pipelineframework.runtime.version}</version></dependency>
+        <dependency><groupId>org.pipelineframework</groupId><artifactId>pipelineframework-runtime-aws</artifactId><version>${pipelineframework.runtime.version}</version></dependency>
         <dependency><groupId>org.pipelineframework</groupId><artifactId>pipelineframework-aws-durable-coordination-deployment</artifactId><version>${pipelineframework.runtime.version}</version><scope>test</scope></dependency>
         <dependency><groupId>software.amazon.awssdk</groupId><artifactId>s3</artifactId></dependency>
         <dependency><groupId>software.amazon.awssdk</groupId><artifactId>dynamodb</artifactId></dependency>

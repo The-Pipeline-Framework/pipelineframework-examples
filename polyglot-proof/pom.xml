@@ -52,6 +52,12 @@
         </dependency>
         <dependency>
             <groupId>org.pipelineframework</groupId>
+            <artifactId>pipelineframework-runtime-aws</artifactId>
+            <version>${pipelineframework.runtime.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.pipelineframework</groupId>
             <artifactId>http-connector</artifactId>
             <version>${pipelineframework.connectors.version}</version>
             <scope>test</scope>
