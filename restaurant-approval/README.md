@@ -142,3 +142,20 @@ canonical contract and services with the existing registered REST worker profile
 It preserves the local Next.js journey. A packaged worker is separate from UI
 hosting and from installed caller identity, human interaction and deployment
 qualification; its remaining publication/installation gates are explicit.
+
+## Optional: JDK 25 Project Leyden (`aot-jar`)
+
+Plain JVM builds and the pinned Java 21 Jib container reference stay on Quarkus's default `fast-jar`. To build and boot `monolith-svc` on OpenJDK 25 with a Project Leyden AOT cache, package with `-Dquarkus.package.jar.type=aot-jar` and train `app.aot` on a real startup/readiness run (do not set `aot-jar` unconditionally for uncached JVM runs, and avoid `aot.phase=build` static-init-only training which skips runtime classes):
+
+```bash
+# 1. Package monolith-svc and its workspace dependencies (Java 21 bytecode, aot-jar layout)
+JAVA_HOME="$JAVA21_HOME" ./mvnw -pl restaurant-approval/monolith-svc -am clean package \
+  -DskipTests -Dquarkus.package.jar.type=aot-jar \
+  -Dmaven.repo.local="$PWD/.m2/repository"
+
+# 2. Train app.aot on OpenJDK 25 (hit an endpoint, then stop cleanly with SIGTERM)
+#    or run the automated end-to-end proof:
+bash scripts/verify-leyden-aot.sh
+```
+
+See [JVM Packaging and Project Leyden AOT](https://pipelineframework.org/deploy/jvm-aot-packaging) for full training, verification, and container parity details.

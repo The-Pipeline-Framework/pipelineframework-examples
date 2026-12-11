@@ -22,3 +22,30 @@ echo '[{"name":"Mariano"},{"name":"Ada"}]' |
 ```
 
 Diagnostics are written to stderr; stdout is reserved for the JSON payload.
+
+## Optional: JDK 25 Project Leyden (`aot-jar`)
+
+Plain JVM runs stay on Quarkus's default `fast-jar`. When running on OpenJDK 25 with a Project Leyden AOT cache, package with `-Dquarkus.package.jar.type=aot-jar` and train `app.aot` against a real runtime invocation so Leyden caches `io.quarkus.*` and `org.pipelineframework.*` classes on the system classpath (do not set `aot-jar` unconditionally for uncached JVM runs, and avoid `aot.phase=build` static-init-only training which skips runtime classes):
+
+```bash
+# 1. Package Java 21 bytecode with aot-jar layout
+JAVA_HOME="$JAVA21_HOME" ./mvnw -pl stdio-object-demo clean package \
+  -DskipTests -Dquarkus.package.jar.type=aot-jar \
+  -Dmaven.repo.local="$PWD/.m2/repository"
+
+# 2. Train app.aot on OpenJDK 25 with a representative one-shot run
+(cd stdio-object-demo/target/quarkus-app && \
+  echo '[{"name":"Warmup"}]' | \
+  PIPELINE_CONFIG="$PWD/../../pipeline.tpl" "$JAVA25_HOME/bin/java" \
+    -XX:AOTCacheOutput=app.aot -jar quarkus-run.jar \
+    --ingest-once --async-timeout-minutes 1 >/dev/null)
+
+# 3. Run with the trained AOT cache on the same OpenJDK 25 build
+(cd stdio-object-demo/target/quarkus-app && \
+  echo '[{"name":"Mariano"}]' | \
+  PIPELINE_CONFIG="$PWD/../../pipeline.tpl" "$JAVA25_HOME/bin/java" \
+    -XX:AOTMode=on -XX:AOTCache=app.aot -jar quarkus-run.jar \
+    --ingest-once --async-timeout-minutes 1 | jq .)
+```
+
+Run `bash scripts/verify-leyden-aot.sh` from the repository root to verify `app.aot` shared class loading end-to-end. See [JVM Packaging and Project Leyden AOT](https://pipelineframework.org/deploy/jvm-aot-packaging).

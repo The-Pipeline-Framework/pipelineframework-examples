@@ -1,0 +1,46 @@
+name: Project Leyden AOT Proof
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * 1'
+  pull_request:
+    paths:
+      - 'pom.xml'
+      - 'stdio-object-demo/**'
+      - 'restaurant-approval/**'
+      - 'scripts/verify-leyden-aot.sh'
+      - '.github/workflows/leyden-aot-proof.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  leyden-aot-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Java 21
+        id: java21
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-path: ${{ github.workspace }}/.m2/repository
+      - name: Set up Java 25
+        id: java25
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Verify JDK 25 Project Leyden aot-jar proof
+        env:
+          JAVA21_HOME: ${{ steps.java21.outputs.path }}
+          JAVA25_HOME: ${{ steps.java25.outputs.path }}
+          MAVEN_REPO_LOCAL: ${{ github.workspace }}/.m2/repository
+        run: bash scripts/verify-leyden-aot.sh
