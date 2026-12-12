@@ -128,7 +128,16 @@ stop_monolith() {
 }
 
 cleanup() {
+  local exit_code=$?
   stop_monolith
+  if [[ "${exit_code}" -ne 0 && -d "${WORK_DIR}" ]]; then
+    for diag in stdio-train.err stdio-stderr.log monolith-train.log monolith-app.log; do
+      if [[ -s "${WORK_DIR}/${diag}" ]]; then
+        echo "--- Captured diagnostic (${diag}) ---" >&2
+        tail -n 60 "${WORK_DIR}/${diag}" >&2 || true
+      fi
+    done
+  fi
   rm -rf "${WORK_DIR}"
 }
 trap cleanup EXIT
@@ -136,7 +145,7 @@ trap cleanup EXIT
 verify_java21_bytecode() {
   local classes_dir="$1"
   local sample_class
-  sample_class="$(find "${classes_dir}" -type f -name '*.class' ! -name 'module-info.class' | sort | head -n 1)"
+  sample_class="$(find "${classes_dir}" -type f -name '*.class' ! -name 'module-info.class' | sort | sed -n '1p')"
   if [[ -z "${sample_class}" ]]; then
     echo "ERROR: No compiled .class files found under ${classes_dir}" >&2
     exit 1
