@@ -46,7 +46,7 @@ class OpenApiMappingCompositionIT {
             assertEquals(state.sourceSchemaFingerprint(), result.sourceSchemaFingerprint());
             assertEquals(state.targetSchemaFingerprint(), result.targetSchemaFingerprint());
             assertEquals("payload.value", PipelineJson.mapper().readTree(result.mappingOptionsJson())
-                .path("fields").path("evidence").asText());
+                .path("fields").path("evidence").asString());
             assertEquals(2, proposals.inputs().size());
             assertTrue(proposals.inputs().get(0).diagnostics().isEmpty());
             assertTrue(proposals.inputs().get(1).diagnostics().toString().contains("does not exist"));
