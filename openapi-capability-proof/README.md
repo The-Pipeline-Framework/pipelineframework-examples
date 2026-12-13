@@ -36,7 +36,7 @@ Normal builds run offline `verify-import` and fail if the committed provider man
 provenance are stale.
 
 ```bash
-./mvnw -pl openapi-capability-proof,openapi-capability-proof/jobs -am verify \
+./mvnw -pl openapi-capability-proof,openapi-capability-proof/mapping,openapi-capability-proof/jobs -am verify \
   -Dmaven.repo.local="$PWD/.m2/repository"
 ```
 
