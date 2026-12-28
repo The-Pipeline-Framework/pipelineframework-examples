@@ -17,7 +17,7 @@ Resources:
   Proxy:
     Type: AWS::Serverless::Function
     Properties:
-      Runtime: java21
+      Runtime: java25
       Architectures: [arm64]
       CodeUri: !Ref ProxyArtifactUri
       Handler: org.pipelineframework.awsconformance.faults.ActionTransportFaultProxy::handleRequest

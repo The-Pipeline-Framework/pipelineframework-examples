@@ -34,9 +34,12 @@ Conditions:
 
 Globals:
   Function:
-    Runtime: java21
+    Runtime: java25
     Architectures: [arm64]
     Tracing: Active
+    Environment:
+      Variables:
+        JAVA_TOOL_OPTIONS: '--add-opens=java.base/java.lang=ALL-UNNAMED'
     Tags:
       issue: '976'
       purpose: aws-durable-proof
@@ -403,7 +406,7 @@ Resources:
         S3Bucket: !Ref ArtifactBucket
         S3Key: !Ref DurableArtifactKey
       Handler: org.pipelineframework.aws.durable.AwsDurableCoordinatorHandler::handleRequest
-      Runtime: java21
+      Runtime: java25
       Architectures: [arm64]
       Role: !GetAtt DurableExecutionRole.Arn
       MemorySize: 1024
@@ -416,6 +419,7 @@ Resources:
       Environment:
         Variables:
           TPF_AWS_DURABLE_ACTION_FUNCTION: !Sub '${AWS::StackName}-action'
+          JAVA_TOOL_OPTIONS: '--add-opens=java.base/java.lang=ALL-UNNAMED'
       Tags:
         - {Key: issue, Value: '976'}
         - {Key: purpose, Value: aws-durable-proof}

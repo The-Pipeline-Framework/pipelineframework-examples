@@ -27,14 +27,13 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
-        <enablePreview>true</enablePreview>
         <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
         <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
         <version.jandex>3.5.0</version.jandex>
         <mockito.version>5.21.0</mockito.version>
         <spotless.plugin.version>2.44.0</spotless.plugin.version>
         <google-java-format.version>1.25.0</google-java-format.version>
-        <lombok.version>1.18.36</lombok.version>
+        <lombok.version>1.18.48</lombok.version>
         <mapstruct.version>1.5.5.Final</mapstruct.version>
         <argLine />
         <surefireArgLine />
@@ -56,7 +55,6 @@
         <quarkus.container-image.tag>latest</quarkus.container-image.tag>
         <quarkus.container-image.group>restaurant-approval</quarkus.container-image.group>
         <quarkus.container-image.platforms>linux/amd64,linux/arm64/v8</quarkus.container-image.platforms>
-        <quarkus.jib.jvm-additional-arguments>--enable-preview</quarkus.jib.jvm-additional-arguments>
     </properties>
 
     <dependencyManagement>
@@ -302,7 +300,6 @@
                         <source>21</source>
                         <target>21</target>
                         <release>21</release>
-                        <enablePreview>true</enablePreview>
                         <annotationProcessorPaths>
                             <!-- lombok must come first -->
                             <path>
@@ -427,7 +424,6 @@
                     <version>${quarkus.platform.version}</version>
                     <extensions>true</extensions>
                     <configuration>
-                        <jvmArgs>--enable-preview</jvmArgs>
                         <sourceDir>${project.build.directory}/generated-sources/annotations</sourceDir>
                     </configuration>
                     <executions>
@@ -464,7 +460,7 @@
                             <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
                         </systemPropertyVariables>
                         <!--suppress UnresolvedMavenProperty -->
-                        <argLine>@{argLine} ${surefireArgLine} -javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar --enable-preview -XX:+EnableDynamicAgentLoading</argLine>
+                        <argLine>@{argLine} ${surefireArgLine} -javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar -XX:+EnableDynamicAgentLoading</argLine>
                     </configuration>
                 </plugin>
                 <plugin>
@@ -473,7 +469,7 @@
                     <version>3.5.1</version>
                     <configuration>
                         <!--suppress UnresolvedMavenProperty -->
-                        <argLine>@{argLine} ${surefireArgLine} --enable-preview</argLine>
+                        <argLine>@{argLine} ${surefireArgLine}</argLine>
                     </configuration>
                     <executions>
                         <execution>

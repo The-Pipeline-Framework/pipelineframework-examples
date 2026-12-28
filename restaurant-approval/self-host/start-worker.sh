@@ -32,7 +32,6 @@ mkdir -p "${TPF_LOG_DIR}" "${TPF_PID_DIR}"
 (
   cd "${MONOLITH_DIR}"
   java \
-    --enable-preview \
     -Dquarkus.http.host=127.0.0.1 \
     -Dquarkus.http.port="${TPF_WORKER_PORT}" \
     -Dquarkus.http.ssl-port=0 \

@@ -17,11 +17,14 @@ Resources:
       FunctionName: !Sub '${AWS::StackName}-operations'
       CodeUri: !Ref OperationArtifactUri
       Handler: io.quarkus.amazon.lambda.runtime.QuarkusStreamHandler::handleRequest
-      Runtime: java21
+      Runtime: java25
       Architectures: [arm64]
       MemorySize: 512
       Timeout: 15
       ReservedConcurrentExecutions: 2
+      Environment:
+        Variables:
+          JAVA_TOOL_OPTIONS: '--add-opens=java.base/java.lang=ALL-UNNAMED'
       Tags:
         tpf-conformance-disposable: 'true'
         tpf-conformance-owner: !Ref ConformanceOwner
