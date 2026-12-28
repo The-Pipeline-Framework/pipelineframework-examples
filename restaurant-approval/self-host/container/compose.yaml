@@ -35,7 +35,6 @@ services:
       PIPELINE_CONFIG: "${TPF_REPO_ROOT:?TPF_REPO_ROOT must be set}/restaurant-approval/config/pipeline.tpl"
       TPF_WORKER_SECRET: "${TPF_WORKER_SECRET:-restaurant-transition-worker-secret}"
       JAVA_TOOL_OPTIONS: >-
-        --enable-preview
         -Dquarkus.http.host=0.0.0.0
         -Dquarkus.http.port=8181
         -Dquarkus.http.ssl-port=0
@@ -80,7 +79,6 @@ services:
       TPF_ADMIN_TOKEN: "${TPF_ADMIN_TOKEN:-restaurant-control-plane-admin-token}"
       TPF_WORKER_SECRET: "${TPF_WORKER_SECRET:-restaurant-transition-worker-secret}"
       JAVA_TOOL_OPTIONS: >-
-        --enable-preview
         -Dquarkus.http.host=0.0.0.0
         -Dquarkus.http.port=8081
         -Dquarkus.http.ssl-port=0

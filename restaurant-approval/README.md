@@ -145,7 +145,7 @@ qualification; its remaining publication/installation gates are explicit.
 
 ## Optional: JDK 25 Project Leyden (`aot-jar`)
 
-Plain JVM builds and the pinned Java 21 Jib container reference stay on Quarkus's default `fast-jar`. To build and boot `monolith-svc` on OpenJDK 25 with a Project Leyden AOT cache, package with `-Dquarkus.package.jar.type=aot-jar` and train `app.aot` on a real startup/readiness run (do not set `aot-jar` unconditionally for uncached JVM runs, and avoid `aot.phase=build` static-init-only training which skips runtime classes).
+Plain JVM builds and the pinned Java 25 LTS Jib container reference stay on Quarkus's default `fast-jar`. To build and boot `monolith-svc` on OpenJDK 25 with a Project Leyden AOT cache, package with `-Dquarkus.package.jar.type=aot-jar` and train `app.aot` on a real startup/readiness run (do not set `aot-jar` unconditionally for uncached JVM runs, and avoid `aot.phase=build` static-init-only training which skips runtime classes).
 
 Set `JAVA21_HOME` (or keep `JAVA_HOME` pointing at JDK 21) and `JAVA25_HOME` (pointing at OpenJDK 25) before running the commands below:
 

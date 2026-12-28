@@ -41,7 +41,7 @@ Resources:
   TransitionWorker:
     Type: AWS::Lambda::Function
     Properties:
-      Runtime: java21
+      Runtime: java25
       Handler: io.quarkus.amazon.lambda.runtime.QuarkusStreamHandler::handleRequest
       Code:
         S3Bucket: !Ref CodeBucket
@@ -54,6 +54,7 @@ Resources:
       Environment:
         Variables:
           QUARKUS_LAMBDA_HANDLER: aws-durable-transition-worker
+          JAVA_TOOL_OPTIONS: '--add-opens=java.base/java.lang=ALL-UNNAMED'
           QUARKUS_HTTP_HOST_ENABLED: 'false'
           QUARKUS_GRPC_SERVER_USE_SEPARATE_SERVER: 'false'
           TPF_AWS_DURABLE_TRANSITION_WORKER_ONLY: 'true'
