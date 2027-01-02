@@ -52,13 +52,13 @@
         <!-- Pin the recommended Java 25 LTS JVM image; avoid Quarkus's implicit Red Hat registry download. -->
         <quarkus.jib.base-jvm-image>docker.io/library/eclipse-temurin:25-jre-noble@sha256:e1f573688f5faf6da5726c0edc3a52bfd8b160f512532ba3aa5a37a79d5c9ffb</quarkus.jib.base-jvm-image>
         <quarkus.jib.user>185</quarkus.jib.user>
-        <pipelineframework.bom.version>27.1.1-SNAPSHOT</pipelineframework.bom.version>
-        <pipelineframework.contracts.version>27.1.1-SNAPSHOT</pipelineframework.contracts.version>
-        <pipelineframework.compiler.version>27.1.1-SNAPSHOT</pipelineframework.compiler.version>
-        <pipelineframework.runtime.version>27.1.1-SNAPSHOT</pipelineframework.runtime.version>
-        <pipelineframework.connectors.version>27.1.1-SNAPSHOT</pipelineframework.connectors.version>
-        <pipelineframework.blocks.version>27.1.1-SNAPSHOT</pipelineframework.blocks.version>
-        <pipelineframework.expansions.version>27.1.1-SNAPSHOT</pipelineframework.expansions.version>
+        <pipelineframework.bom.version>27.1.2-SNAPSHOT</pipelineframework.bom.version>
+        <pipelineframework.contracts.version>27.1.2-SNAPSHOT</pipelineframework.contracts.version>
+        <pipelineframework.compiler.version>27.1.2-SNAPSHOT</pipelineframework.compiler.version>
+        <pipelineframework.runtime.version>27.1.2-SNAPSHOT</pipelineframework.runtime.version>
+        <pipelineframework.connectors.version>27.1.2-SNAPSHOT</pipelineframework.connectors.version>
+        <pipelineframework.blocks.version>27.1.2-SNAPSHOT</pipelineframework.blocks.version>
+        <pipelineframework.expansions.version>27.1.2-SNAPSHOT</pipelineframework.expansions.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
